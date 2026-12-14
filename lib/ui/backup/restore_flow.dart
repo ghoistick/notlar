@@ -2,6 +2,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/l10n.dart';
 import '../../backup/backup_service.dart';
 import '../../backup/restore.dart';
 import '../../data/repository/notes_repository.dart';
@@ -16,17 +17,18 @@ import '../lock/lock_widgets.dart';
 /// klasörler ve etiketler eklenir.
 Future<void> restoreFromBackup(BuildContext context, WidgetRef ref) async {
   final service = ref.read(backupServiceProvider);
+  final l10n = context.l10n;
 
   final file = await openFile(
-    acceptedTypeGroups: const [
+    acceptedTypeGroups: [
       XTypeGroup(
-        label: 'Müsvedde yedekleri',
-        extensions: ['7z', 'zip'],
-        mimeTypes: ['application/zip', 'application/x-7z-compressed'],
+        label: l10n.restoreFileType,
+        extensions: const ['7z', 'zip'],
+        mimeTypes: const ['application/zip', 'application/x-7z-compressed'],
       ),
     ],
     initialDirectory: service.toDrive ? null : service.directory,
-    confirmButtonText: 'Seç',
+    confirmButtonText: l10n.restoreChoose,
   );
   if (file == null || !context.mounted) return;
 
@@ -40,27 +42,28 @@ Future<void> restoreFromBackup(BuildContext context, WidgetRef ref) async {
 /// Drive'daki yedeklerden birini seçip geri yükler (telefon).
 Future<void> restoreFromDrive(BuildContext context, WidgetRef ref) async {
   final service = ref.read(backupServiceProvider);
+  final l10n = context.l10n;
 
   final List<RemoteBackup> backups;
   try {
     backups = await _withProgress(
-        context, 'Drive\'daki yedekler alınıyor…', service.remoteBackups);
+        context, l10n.restoreLoadingDrive, service.remoteBackups);
   } catch (e) {
     if (context.mounted) {
-      await _info(context, 'Yedekler alınamadı', _describe(e));
+      await _info(context, l10n.restoreListFailed, _describe(e, l10n));
     }
     return;
   }
   if (!context.mounted) return;
   if (backups.isEmpty) {
-    await _info(context, 'Yedek yok', 'Drive\'da henüz bir yedek bulunmuyor.');
+    await _info(context, l10n.restoreNoBackupsTitle, l10n.restoreNoBackupsMessage);
     return;
   }
 
   final chosen = await showDialog<RemoteBackup>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Drive\'daki yedekler'),
+      title: Text(l10n.restoreDriveTitle),
       content: SizedBox(
         width: 420,
         height: 360,
@@ -70,7 +73,8 @@ Future<void> restoreFromDrive(BuildContext context, WidgetRef ref) async {
             final b = backups[i];
             return ListTile(
               leading: const Icon(Icons.cloud_outlined),
-              title: Text(formatLongDate(b.time.millisecondsSinceEpoch)),
+              title: Text(formatLongDate(b.time.millisecondsSinceEpoch,
+                  locale: l10n.localeName)),
               subtitle: Text(b.file.name),
               onTap: () => Navigator.of(ctx).pop(b),
             );
@@ -80,7 +84,7 @@ Future<void> restoreFromDrive(BuildContext context, WidgetRef ref) async {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('İptal'),
+          child: Text(l10n.commonCancel),
         ),
       ],
     ),
@@ -94,7 +98,8 @@ Future<void> restoreFromDrive(BuildContext context, WidgetRef ref) async {
   );
 }
 
-String _describe(Object e) => e is BackupException ? e.message : describeGoogleError(e);
+String _describe(Object e, AppLocalizations l10n) =>
+    e is BackupException ? e.message : describeGoogleError(e, l10n);
 
 /// Ortak akış: aç (gerekirse parola sor) → önizleme → onay → uygula.
 Future<void> _restore(
@@ -103,6 +108,7 @@ Future<void> _restore(
   Future<BackupContent> Function(String? password) open,
 ) async {
   final repo = ref.read(repositoryProvider);
+  final l10n = context.l10n;
 
   // ---- Arşivi aç
   BackupContent? content;
@@ -110,7 +116,8 @@ Future<void> _restore(
   String? passwordError;
   while (content == null) {
     try {
-      content = await _withProgress(context, 'Yedek açılıyor…', () => open(password));
+      content = await _withProgress(
+          context, l10n.restoreOpening, () => open(password));
     } on BackupPasswordRequired {
       if (!context.mounted) return;
       password = await _askPassword(context, error: passwordError);
@@ -118,17 +125,19 @@ Future<void> _restore(
     } on BackupException catch (e) {
       if (!context.mounted) return;
       if (password == null) {
-        await _info(context, 'Yedek açılamadı', e.message);
+        await _info(context, l10n.restoreOpenFailed, e.message);
         return;
       }
-      passwordError = 'Bu parola yedeği açmadı.';
+      passwordError = l10n.restoreWrongPassword;
       password = await _askPassword(context, error: passwordError);
       if (password == null) return;
     } on InvalidBackupException catch (e) {
-      if (context.mounted) await _info(context, 'Geçersiz yedek', e.message);
+      if (context.mounted) await _info(context, l10n.restoreInvalid, e.message);
       return;
     } catch (e) {
-      if (context.mounted) await _info(context, 'Yedek açılamadı', _describe(e));
+      if (context.mounted) {
+        await _info(context, l10n.restoreOpenFailed, _describe(e, l10n));
+      }
       return;
     }
   }
@@ -141,41 +150,44 @@ Future<void> _restore(
   if (plan.isEmpty) {
     await _info(
       context,
-      'Eklenecek bir şey yok',
-      'Yedekteki ${b.notes.length} notun hepsi zaten uygulamada bulunuyor.',
+      l10n.importNothingNewTitle,
+      l10n.importAllPresentBackup(b.notes.length),
     );
     return;
   }
 
   final date = content.createdAt == null
       ? null
-      : formatLongDate(content.createdAt!.millisecondsSinceEpoch);
+      : formatLongDate(content.createdAt!.millisecondsSinceEpoch,
+          locale: l10n.localeName);
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Yedekten geri yükle'),
+      title: Text(l10n.restoreTitle),
       content: SizedBox(
         width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (date != null) Text('Yedek tarihi: $date'),
+            if (date != null) Text(l10n.restoreDate(date)),
             const SizedBox(height: 8),
-            Text('Yedekte ${b.notes.length} not, ${b.folders.length} klasör, '
-                '${b.tags.length} etiket var.'),
+            Text(l10n.restoreContains(
+                l10n.countNotes(b.notes.length),
+                l10n.countFolders(b.folders.length),
+                l10n.countTags(b.tags.length))),
             const SizedBox(height: 12),
             Text(
-              'Eklenecek: ${plan.notesAdded} not, ${plan.foldersAdded} klasör, '
-              '${plan.tagsAdded} etiket.',
+              l10n.restoreWillAdd(
+                  l10n.countNotes(plan.notesAdded),
+                  l10n.countFolders(plan.foldersAdded),
+                  l10n.countTags(plan.tagsAdded)),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             if (plan.notesSkipped > 0) ...[
               const SizedBox(height: 12),
               Text(
-                'Uygulamada zaten bulunan ${plan.notesSkipped} not olduğu gibi '
-                'kalacak; hiçbir notun üzerine yazılmaz. Çöp kutusundaki notlar '
-                'da "bulunan" sayılır; onları çöp kutusundan geri alabilirsin.',
+                l10n.restoreSkipped(plan.notesSkipped),
                 style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                     color: Theme.of(ctx).colorScheme.onSurfaceVariant),
               ),
@@ -186,11 +198,11 @@ Future<void> _restore(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('İptal'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('Geri yükle'),
+          child: Text(l10n.commonRestore),
         ),
       ],
     ),
@@ -199,11 +211,13 @@ Future<void> _restore(
 
   // ---- Uygula
   final result = await _withProgress(
-      context, 'Geri yükleniyor…', () => repo.importBatch(content!.batch));
+      context, l10n.restoreProgress, () => repo.importBatch(content!.batch));
   if (!context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    content: Text('${result.notesAdded} not, ${result.foldersAdded} klasör ve '
-        '${result.tagsAdded} etiket geri yüklendi.'),
+    content: Text(l10n.restoreDone(
+        l10n.countNotes(result.notesAdded),
+        l10n.countFolders(result.foldersAdded),
+        l10n.countTags(result.tagsAdded))),
   ));
 }
 
@@ -244,7 +258,7 @@ Future<void> _info(BuildContext context, String title, String message) {
       actions: [
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Tamam'),
+          child: Text(ctx.l10n.commonOk),
         ),
       ],
     ),
@@ -282,21 +296,21 @@ class _PasswordPromptState extends State<_PasswordPrompt> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     return AlertDialog(
-      title: const Text('Yedek parolası'),
+      title: Text(l10n.backupPasswordSection),
       content: SizedBox(
         width: 380,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(
-            'Kayıtlı yedek parolası bu dosyayı açmadı. Yedek, parolayı '
-            'değiştirmeden önce alınmış olabilir. Bu yedeğin parolasını gir.',
+            l10n.restorePasswordPrompt,
             style: theme.textTheme.bodyMedium
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
           PasswordField(
             controller: _password,
-            label: 'Yedek parolası',
+            label: l10n.backupPasswordSection,
             autofocus: true,
             errorText: widget.error,
             onSubmitted: (_) => _submit(),
@@ -306,9 +320,9 @@ class _PasswordPromptState extends State<_PasswordPrompt> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('İptal'),
+          child: Text(l10n.commonCancel),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Aç')),
+        FilledButton(onPressed: _submit, child: Text(l10n.restoreOpenButton)),
       ],
     );
   }

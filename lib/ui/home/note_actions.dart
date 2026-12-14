@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/l10n.dart';
 import '../../app/session.dart';
 import '../../backup/backup_service.dart';
 import '../../sync/sync_service.dart';
@@ -82,6 +83,7 @@ Future<void> showNoteMenu(
 ) async {
   final inTrash = note.deletedAt != null;
   final isSnippet = note.kind == NoteKind.snippet;
+  final l10n = context.l10n;
 
   PopupMenuItem<_NoteAction> item(_NoteAction a, IconData icon, String label) =>
       PopupMenuItem(
@@ -98,21 +100,28 @@ Future<void> showNoteMenu(
     position: RelativeRect.fromLTRB(
         position.dx, position.dy, position.dx, position.dy),
     items: inTrash
-        ? [item(_NoteAction.restore, Icons.restore, 'Geri yükle')]
+        ? [item(_NoteAction.restore, Icons.restore, l10n.commonRestore)]
         : [
             item(_NoteAction.pin, Icons.push_pin_outlined,
-                note.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle'),
+                note.pinned ? l10n.noteActionUnpin : l10n.noteActionPin),
             item(
                 _NoteAction.convert,
                 isSnippet ? Icons.article_outlined : Icons.sticky_note_2_outlined,
-                isSnippet ? 'Tam nota çevir' : 'Kısa nota çevir'),
+                isSnippet
+                    ? l10n.noteActionToFullNote
+                    : l10n.noteActionToSnippet),
             item(_NoteAction.move, Icons.drive_file_move_outlined,
-                'Klasöre taşı…'),
-            item(_NoteAction.tags, Icons.label_outline, 'Etiketler…'),
-            item(_NoteAction.color, Icons.palette_outlined, 'Renk…'),
+                l10n.noteActionMoveMenu),
+            item(_NoteAction.tags, Icons.label_outline,
+                l10n.noteActionTagsMenu),
+            item(_NoteAction.color, Icons.palette_outlined,
+                l10n.noteActionColorMenu),
             item(_NoteAction.archive, Icons.inventory_2_outlined,
-                note.archived ? 'Arşivden çıkar' : 'Arşivle'),
-            item(_NoteAction.trash, Icons.delete_outline, 'Çöpe at'),
+                note.archived
+                    ? l10n.noteActionUnarchive
+                    : l10n.noteActionArchive),
+            item(_NoteAction.trash, Icons.delete_outline,
+                l10n.noteActionTrash),
           ],
   );
   if (action == null || !context.mounted) return;
@@ -142,7 +151,7 @@ Future<void> runNoteAction(
       await editNoteTagsDialog(context, ref, note.id);
     case _NoteAction.color:
       final choice = await showColorPicker(context,
-          title: 'Not rengi', current: note.color);
+          title: context.l10n.noteColorTitle, current: note.color);
       if (choice != null) {
         await repo.updateNote(note.id, NoteChanges(color: Value(choice.key)));
       }
@@ -175,10 +184,11 @@ Future<void> trashNoteWithUndo(
   await repo.trashNote(noteId);
   _deselectIfOpen(ref, noteId);
   if (!context.mounted) return;
+  final l10n = context.l10n;
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    content: const Text('Not çöp kutusuna taşındı.'),
+    content: Text(l10n.noteTrashedSnack),
     action: SnackBarAction(
-      label: 'Geri al',
+      label: l10n.commonUndo,
       onPressed: () => repo.restoreNote(noteId),
     ),
   ));
@@ -219,13 +229,13 @@ Future<void> moveNoteDialog(
       }
 
       return AlertDialog(
-        title: const Text('Klasöre taşı'),
+        title: Text(ctx.l10n.noteMoveTitle),
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         content: SizedBox(
           width: 360,
           height: 360,
           child: ListView(children: [
-            option(null, 'Klasörsüz', 0, Icons.inbox_outlined),
+            option(null, ctx.l10n.noteMoveNoFolder, 0, Icons.inbox_outlined),
             for (final n in nodes)
               option(n.folder.id, n.folder.name, n.depth, Icons.folder_outlined),
           ]),
@@ -233,7 +243,7 @@ Future<void> moveNoteDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('İptal'),
+            child: Text(ctx.l10n.commonCancel),
           ),
         ],
       );
@@ -311,8 +321,9 @@ class _TagPickerDialogState extends State<_TagPickerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
-      title: const Text('Etiketler'),
+      title: Text(l10n.noteTagsTitle),
       content: SizedBox(
         width: 360,
         child: Column(
@@ -323,8 +334,8 @@ class _TagPickerDialogState extends State<_TagPickerDialog> {
                 child: TextField(
                   controller: _newTag,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Yeni etiket',
+                  decoration: InputDecoration(
+                    labelText: l10n.noteTagsNewLabel,
                     isDense: true,
                   ),
                   onSubmitted: (_) => _create(),
@@ -332,7 +343,7 @@ class _TagPickerDialogState extends State<_TagPickerDialog> {
               ),
               const SizedBox(width: 8),
               IconButton(
-                tooltip: 'Etiket ekle',
+                tooltip: l10n.noteTagsAddTooltip,
                 onPressed: _create,
                 icon: const Icon(Icons.add),
               ),
@@ -341,9 +352,9 @@ class _TagPickerDialogState extends State<_TagPickerDialog> {
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 300),
               child: _tags.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text('Henüz etiket yok. Yukarıdan ekleyebilirsin.'),
+                  ? Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(l10n.noteTagsEmpty),
                     )
                   : ListView(
                       shrinkWrap: true,
@@ -367,11 +378,11 @@ class _TagPickerDialogState extends State<_TagPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('İptal'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_selected),
-          child: const Text('Kaydet'),
+          child: Text(l10n.commonSave),
         ),
       ],
     );

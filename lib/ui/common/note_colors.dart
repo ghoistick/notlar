@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../../app/l10n.dart';
+
 /// Not, kısa not, klasör ve etiketlerde kullanılan renkler.
 ///
 /// Veritabanında yalnızca [key] saklanır; renk değerleri burada durur. Böylece
 /// paleti ileride değiştirmek eski notları bozmaz.
 class NoteColor {
   final String key;
+
+  /// Not içindeki renk sözdiziminde kullanılan ad (`{kırmızı}metin{/}`).
+  /// Not içeriğinin parçası olduğu için çevrilmez; arayüzde görünen ad
+  /// [noteColorLabel] ile seçili dilden alınır.
   final String label;
   final Color swatch; // nokta, şerit, ikon
   final Color lightTint; // açık temada kart zemini
@@ -26,6 +32,19 @@ const noteColors = <NoteColor>[
   NoteColor('mor', 'Mor', Color(0xFF7A56B5), Color(0xFFEEE7F7), Color(0xFF2C2440)),
   NoteColor('gri', 'Gri', Color(0xFF7B8794), Color(0xFFECEFF2), Color(0xFF262D35)),
 ];
+
+/// Rengin seçili dildeki adı.
+String noteColorLabel(AppLocalizations l10n, NoteColor c) => switch (c.key) {
+      'kirmizi' => l10n.colorRed,
+      'turuncu' => l10n.colorOrange,
+      'sari' => l10n.colorYellow,
+      'yesil' => l10n.colorGreen,
+      'turkuaz' => l10n.colorTeal,
+      'mavi' => l10n.colorBlue,
+      'mor' => l10n.colorPurple,
+      'gri' => l10n.colorGray,
+      _ => c.key,
+    };
 
 NoteColor? noteColorFor(String? key) {
   if (key == null) return null;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/l10n.dart';
 import 'note_colors.dart';
 
 /// Tek satırlık metin isteyen diyalog. İptal edilirse null döner.
@@ -34,7 +35,7 @@ Future<String?> showTextInputDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('İptal'),
+          child: Text(ctx.l10n.commonCancel),
         ),
         FilledButton(onPressed: () => submit(ctx), child: Text(confirmLabel)),
       ],
@@ -56,7 +57,7 @@ Future<bool> showConfirmDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('İptal'),
+          child: Text(ctx.l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop(true),
@@ -123,20 +124,23 @@ Future<ColorChoice?> showColorPicker(
             runSpacing: 12,
             children: [
               swatch(
-                tooltip: 'Renksiz',
+                tooltip: ctx.l10n.colorNone,
                 key: null,
                 fill: scheme.surface,
                 child: Icon(Icons.block, size: 18, color: scheme.onSurfaceVariant),
               ),
               for (final c in noteColors)
-                swatch(tooltip: c.label, key: c.key, fill: c.swatch),
+                swatch(
+                    tooltip: noteColorLabel(ctx.l10n, c),
+                    key: c.key,
+                    fill: c.swatch),
             ],
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('İptal'),
+            child: Text(ctx.l10n.commonCancel),
           ),
         ],
       );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/l10n.dart';
 import '../../sync/google_account.dart';
 import '../../sync/sync_service.dart';
 import '../common/dialogs.dart';
@@ -24,25 +25,24 @@ class _SyncDialog extends StatelessWidget {
   final SyncService sync;
   const _SyncDialog({required this.account, required this.sync});
 
-  String _reportText(SyncService s) {
+  String _reportText(AppLocalizations l10n, SyncService s) {
     final r = s.lastReport;
     if (r == null) return '';
     final parts = <String>[
-      if (r.pushedOps > 0) '${r.pushedOps} değişiklik gönderildi',
-      if (r.applied.applied > 0) '${r.applied.applied} değişiklik alındı',
-      if (r.applied.conflicts > 0) '${r.applied.conflicts} çakışan kopya oluşturuldu',
+      if (r.pushedOps > 0) l10n.syncPushed(r.pushedOps),
+      if (r.applied.applied > 0) l10n.syncPulled(r.applied.applied),
+      if (r.applied.conflicts > 0) l10n.syncConflicts(r.applied.conflicts),
     ];
-    return parts.isEmpty ? 'Her şey güncel.' : '${parts.join(', ')}.';
+    return parts.isEmpty ? l10n.syncUpToDate : '${parts.join(', ')}.';
   }
 
   Future<void> _disconnect(BuildContext context) async {
+    final l10n = context.l10n;
     final ok = await showConfirmDialog(
       context,
-      title: 'Bağlantı kaldırılsın mı?',
-      message: 'Müsvedde\'nin Google hesabına erişim izni geri alınır. Drive\'daki '
-          'şifreli senkronizasyon dosyaları silinmez; tekrar bağlandığında '
-          'kaldığın yerden devam edilir.',
-      confirmLabel: 'Bağlantıyı kaldır',
+      title: l10n.syncDisconnectTitle,
+      message: l10n.syncDisconnectMessage,
+      confirmLabel: l10n.syncDisconnectButton,
     );
     if (ok) await account.disconnect();
   }
@@ -52,6 +52,7 @@ class _SyncDialog extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final muted = theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final l10n = context.l10n;
 
     return ListenableBuilder(
       listenable: Listenable.merge([account, sync]),
@@ -59,7 +60,7 @@ class _SyncDialog extends StatelessWidget {
         final a = account;
         final s = sync;
         return AlertDialog(
-          title: const Text('Senkronizasyon'),
+          title: Text(l10n.syncTitle),
           content: SizedBox(
             width: 480,
             child: SingleChildScrollView(
@@ -68,10 +69,7 @@ class _SyncDialog extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Notların cihazlar arasında Google Drive üzerinden eşitlenir. '
-                    'Drive\'a gönderilen her şey bu cihazda önceden şifrelenir; '
-                    'Google içeriği okuyamaz. Uygulama, Drive\'ında yalnızca '
-                    'kendine ait gizli bir klasörü görür.',
+                    l10n.syncIntro,
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 16),
@@ -91,10 +89,12 @@ class _SyncDialog extends StatelessWidget {
                       Expanded(
                         child: Text(
                           !a.loaded
-                              ? 'Yükleniyor…'
+                              ? l10n.commonLoading
                               : a.connected
-                                  ? 'Bağlı${a.email != null ? ': ${a.email}' : ''}'
-                                  : 'Google hesabı bağlı değil.',
+                                  ? (a.email != null
+                                      ? l10n.syncConnectedAs(a.email!)
+                                      : l10n.backupConnected)
+                                  : l10n.syncNotConnected,
                         ),
                       ),
                     ]),
@@ -102,8 +102,7 @@ class _SyncDialog extends StatelessWidget {
                   if (a.busy && a.pendingAuthUrl != null) ...[
                     const SizedBox(height: 12),
                     Text(
-                      'Tarayıcıda Google giriş sayfası açıldı. Girişi orada tamamla. '
-                      'Sayfa açılmadıysa bağlantıyı kopyalayıp tarayıcına yapıştır.',
+                      l10n.syncBrowserOpened,
                       style: muted,
                     ),
                     const SizedBox(height: 6),
@@ -111,21 +110,25 @@ class _SyncDialog extends StatelessWidget {
                       onPressed: () =>
                           Clipboard.setData(ClipboardData(text: a.pendingAuthUrl!)),
                       icon: const Icon(Icons.copy, size: 16),
-                      label: const Text('Giriş bağlantısını kopyala'),
+                      label: Text(l10n.joinCopyLinkButton),
                     ),
                   ],
                   if (a.connected) ...[
                     const SizedBox(height: 20),
-                    Text('Eşitleme',
+                    Text(l10n.syncSection,
                         style: theme.textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
                     Text(
                       s.running
-                          ? 'Eşitleniyor…'
+                          ? l10n.syncRunning
                           : s.lastSyncAt == null
-                              ? 'Henüz eşitlenmedi.'
-                              : 'Son eşitleme: ${formatLongDate(s.lastSyncAt!.millisecondsSinceEpoch)}. ${_reportText(s)}',
+                              ? l10n.syncNever
+                              : l10n.syncLast(
+                                  formatLongDate(
+                                      s.lastSyncAt!.millisecondsSinceEpoch,
+                                      locale: l10n.localeName),
+                                  _reportText(l10n, s)),
                       style: theme.textTheme.bodyMedium,
                     ),
                     if (s.lastError != null) ...[
@@ -136,9 +139,9 @@ class _SyncDialog extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       value: s.enabled,
                       onChanged: s.setEnabled,
-                      title: const Text('Otomatik eşitle'),
+                      title: Text(l10n.syncAutoTitle),
                       subtitle: Text(
-                        'Uygulama açılırken, dakikada bir ve kilitlerken.',
+                        l10n.syncAutoHint,
                         style: muted,
                       ),
                     ),
@@ -147,7 +150,7 @@ class _SyncDialog extends StatelessWidget {
                       child: OutlinedButton.icon(
                         onPressed: s.running || !s.enabled ? null : s.syncNow,
                         icon: const Icon(Icons.sync, size: 18),
-                        label: const Text('Şimdi eşitle'),
+                        label: Text(l10n.syncNowButton),
                       ),
                     ),
                   ],
@@ -167,11 +170,11 @@ class _SyncDialog extends StatelessWidget {
             if (a.connected)
               TextButton(
                 onPressed: a.busy ? null : () => _disconnect(context),
-                child: const Text('Bağlantıyı kaldır'),
+                child: Text(l10n.syncDisconnectButton),
               ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Kapat'),
+              child: Text(l10n.commonClose),
             ),
             if (a.connected)
               FilledButton(
@@ -179,7 +182,7 @@ class _SyncDialog extends StatelessWidget {
                 child: a.busy
                     ? const SizedBox.square(
                         dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Bağlantıyı test et'),
+                    : Text(l10n.syncTestButton),
               )
             else
               FilledButton(
@@ -187,7 +190,7 @@ class _SyncDialog extends StatelessWidget {
                 child: a.busy
                     ? const SizedBox.square(
                         dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Google hesabını bağla'),
+                    : Text(l10n.syncConnectButton),
               ),
           ],
         );

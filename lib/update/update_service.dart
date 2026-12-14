@@ -8,11 +8,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../app/app_settings.dart';
+import '../app/l10n.dart';
 import '../core/net/http_client.dart';
 import '../core/update/release_key.dart';
 import '../core/update/update_manifest.dart';
 import '../core/version.dart';
 
+/// Mesaj, fırlatıldığı anda seçili dilde üretilir.
 class UpdateException implements Exception {
   final String message;
   const UpdateException(this.message);
@@ -36,7 +38,9 @@ class UpdateService extends ChangeNotifier {
   static const checkEvery = Duration(hours: 24);
 
   final AppSettingsStore _settings;
-  UpdateService(this._settings);
+  final AppLocalizations Function() _l10n;
+  UpdateService(this._settings, [AppLocalizations Function()? l10n])
+      : _l10n = l10n ?? (() => lookupAppLocalizations(fallbackLocale));
 
   static bool get supported => Platform.isWindows;
   static bool get configured => releasePublicKeyBase64.isNotEmpty;
@@ -65,7 +69,7 @@ class UpdateService extends ChangeNotifier {
   Future<void> check({bool silent = false}) async {
     if (checking || !supported) return;
     if (!configured) {
-      error = 'Güncelleme anahtarı henüz tanımlanmadı.';
+      error = _l10n().updateKeyMissing;
       _notify();
       return;
     }
@@ -90,7 +94,10 @@ class UpdateService extends ChangeNotifier {
       // İmza hatası sessiz geçilmez: biri sahte bir güncelleme sunuyor olabilir.
       error = e.message;
     } catch (e) {
-      if (!silent) error = 'Güncelleme bilgisi alınamadı: ${describeNetworkError(e)}';
+      if (!silent) {
+        final l = _l10n();
+        error = l.updateInfoFailed(describeNetworkError(e, l));
+      }
     } finally {
       checking = false;
       _notify();
@@ -104,11 +111,10 @@ class UpdateService extends ChangeNotifier {
 
     final ok = await manifest.verify(base64Decode(releasePublicKeyBase64));
     if (!ok || manifest.app != 'musvedde') {
-      throw const UpdateException(
-          'Güncelleme bilgisinin imzası doğrulanamadı; güncelleme yapılmadı.');
+      throw UpdateException(_l10n().updateSignatureInvalid);
     }
     if (!manifest.url.startsWith('https://github.com/$releaseRepo/')) {
-      throw const UpdateException('Güncelleme adresi beklenen depoya ait değil.');
+      throw UpdateException(_l10n().updateWrongRepo);
     }
     return manifest;
   }
@@ -145,8 +151,7 @@ class UpdateService extends ChangeNotifier {
 
       final size = await part.length();
       if (size != m.size) {
-        throw const UpdateException(
-            'İndirilen dosyanın boyutu beklenenden farklı; silindi.');
+        throw UpdateException(_l10n().updateSizeMismatch);
       }
       final hasher = Sha256().newHashSink();
       await part.openRead().forEach(hasher.add);
@@ -156,8 +161,7 @@ class UpdateService extends ChangeNotifier {
           .map((b) => b.toRadixString(16).padLeft(2, '0'))
           .join();
       if (hash != m.sha256) {
-        throw const UpdateException(
-            'İndirilen dosya doğrulanamadı (özet uyuşmuyor); silindi.');
+        throw UpdateException(_l10n().updateHashMismatch);
       }
 
       await part.rename(target.path);
@@ -165,9 +169,10 @@ class UpdateService extends ChangeNotifier {
       return target;
     } catch (e) {
       if (await part.exists()) await part.delete();
+      final l = _l10n();
       error = e is UpdateException
           ? e.message
-          : 'Güncelleme indirilemedi: ${describeNetworkError(e)}';
+          : l.updateDownloadFailed(describeNetworkError(e, l));
       return null;
     } finally {
       downloading = false;
@@ -197,7 +202,8 @@ class UpdateService extends ChangeNotifier {
 }
 
 final updateServiceProvider = Provider<UpdateService>((ref) {
-  final s = UpdateService(ref.read(settingsStoreProvider));
+  final s = UpdateService(
+      ref.read(settingsStoreProvider), () => ref.read(appL10nProvider));
   ref.onDispose(s.dispose);
   return s;
 });

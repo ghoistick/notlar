@@ -60,13 +60,18 @@ class TextFilesResult {
 ///    dosya yeni not olur, var olan nota dokunulmaz.
 ///
 /// Klasörler:
-///  - Dosya seçiminde notlar "İçe aktarılan dosyalar" klasörüne konur.
+///  - Dosya seçiminde notlar "İçe aktarılan dosyalar" klasörüne konur. Ad,
+///    klasör ilk oluşturulurken seçili dilde yazılır (folderName); kimliği
+///    sabit olduğundan sonraki içe aktarmalar aynı klasöre gider.
 ///  - Klasör seçiminde seçilen klasör kökte açılır, alt klasörler iç içe
 ///    kurulur. Klasör kimlikleri göreli yoldan üretilir; aynı klasörü tekrar
 ///    içe aktarmak klasörleri çoğaltmaz.
 abstract final class TextFilesImporter {
   static const folderId = 'files-import';
+
+  /// Varsayılan (Türkçe) klasör adları; arayüz seçili dildekini verir.
   static const folderName = 'İçe aktarılan dosyalar';
+  static const rootFallbackName = 'Klasör';
   static const extensions = ['md', 'markdown', 'txt'];
   static const maxBytes = 5 * 1024 * 1024;
 
@@ -80,7 +85,8 @@ abstract final class TextFilesImporter {
 
   /// Kullanıcının seçtiği dosyalar. Android'de yol her zaman gerçek bir dosya
   /// olmadığından içerik XFile üzerinden okunur.
-  static Future<TextFilesResult> readFiles(List<XFile> files) async {
+  static Future<TextFilesResult> readFiles(List<XFile> files,
+      {String filesFolderName = folderName}) async {
     final sources = <TextSourceFile>[];
     var unsupported = 0, large = 0, unreadable = 0;
     for (final f in files) {
@@ -106,6 +112,7 @@ abstract final class TextFilesImporter {
       }
     }
     return build(sources,
+        filesFolderName: filesFolderName,
         skippedUnsupported: unsupported,
         skippedLarge: large,
         skippedUnreadable: unreadable);
@@ -113,10 +120,11 @@ abstract final class TextFilesImporter {
 
   /// Bir klasör ve alt klasörleri (yalnızca masaüstü). Adı nokta ile
   /// başlayan dosya ve klasörler (.git, .obsidian…) atlanır.
-  static Future<TextFilesResult> readDirectory(String dirPath) async {
+  static Future<TextFilesResult> readDirectory(String dirPath,
+      {String fallbackName = rootFallbackName}) async {
     final root = Directory(dirPath);
     var rootName = p.basename(p.normalize(dirPath));
-    if (rootName.isEmpty || rootName.endsWith(':')) rootName = 'Klasör';
+    if (rootName.isEmpty || rootName.endsWith(':')) rootName = fallbackName;
 
     final sources = <TextSourceFile>[];
     var unsupported = 0, large = 0, unreadable = 0;
@@ -170,6 +178,7 @@ abstract final class TextFilesImporter {
   static TextFilesResult build(
     List<TextSourceFile> files, {
     String? rootName,
+    String filesFolderName = folderName,
     int skippedUnsupported = 0,
     int skippedLarge = 0,
     int skippedUnreadable = 0,
@@ -183,7 +192,7 @@ abstract final class TextFilesImporter {
     String folderFor(String path) {
       if (rootName == null) {
         folders.putIfAbsent(
-            folderId, () => const ImportFolder(id: folderId, name: folderName));
+            folderId, () => ImportFolder(id: folderId, name: filesFolderName));
         return folderId;
       }
       final segments = [rootName, ...(path.split('/')..removeLast())];

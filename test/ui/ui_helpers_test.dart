@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notlar/data/db/database.dart';
 import 'package:notlar/ui/common/format.dart';
 import 'package:notlar/ui/home/folder_tree.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 Folder _f(String id, String name, {String? parent, int pos = 0}) => Folder(
       id: id,
@@ -16,6 +17,8 @@ Folder _f(String id, String name, {String? parent, int pos = 0}) => Folder(
     );
 
 void main() {
+
+  setUpAll(() => initializeDateFormatting());
   group('notePreview', () {
     test('başlıkları, kod bloklarını ve işaretleri atlar', () {
       const body = '''

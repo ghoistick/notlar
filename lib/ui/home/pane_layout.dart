@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_settings.dart';
+import '../../app/l10n.dart';
 
 /// Masaüstü düzen türü. Telefon düzeninde [PaneHost] hiç yoktur.
 enum PaneMode {
@@ -159,6 +160,7 @@ class LayoutControls extends ConsumerWidget {
     final host = PaneHost.maybeOf(context);
     if (host == null) return const SizedBox.shrink();
 
+    final l10n = context.l10n;
     final l = ref.watch(layoutProvider);
     final n = ref.read(layoutProvider.notifier);
     final sidebarShown = host.mode == PaneMode.wide && l.showSidebar;
@@ -167,12 +169,14 @@ class LayoutControls extends ConsumerWidget {
       // Ne sol menü ne liste görünüyorsa çekmeceyi açacak başka düğme yok.
       if (!sidebarShown && !l.showList)
         IconButton(
-          tooltip: 'Menüyü aç',
+          tooltip: l10n.layoutOpenMenuTooltip,
           icon: const Icon(Icons.menu),
           onPressed: () => Scaffold.of(context).openDrawer(),
         ),
       IconButton(
-        tooltip: l.focusMode ? 'Odak modundan çık (F11)' : 'Odak modu (F11)',
+        tooltip: l.focusMode
+            ? l10n.layoutFocusExitTooltip
+            : l10n.layoutFocusEnterTooltip,
         isSelected: l.focusMode,
         icon: const Icon(Icons.fullscreen),
         selectedIcon: const Icon(Icons.fullscreen_exit),
@@ -183,6 +187,13 @@ class LayoutControls extends ConsumerWidget {
   }
 }
 
+/// Metin genişliği seçeneğinin görünen adı.
+String textWidthLabel(AppLocalizations l10n, TextWidth w) => switch (w) {
+      TextWidth.readable => l10n.textWidthReadable,
+      TextWidth.wide => l10n.textWidthWide,
+      TextWidth.full => l10n.textWidthFull,
+    };
+
 class _LayoutMenu extends ConsumerWidget {
   final PaneMode mode;
   final LayoutPrefs prefs;
@@ -190,6 +201,7 @@ class _LayoutMenu extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final n = ref.read(layoutProvider.notifier);
     final l = prefs;
 
@@ -203,7 +215,7 @@ class _LayoutMenu extends ConsumerWidget {
                 size: 18,
               ),
               onPressed: () => set(w),
-              child: Text(w.label),
+              child: Text(textWidthLabel(l10n, w)),
             ),
         ];
 
@@ -214,37 +226,37 @@ class _LayoutMenu extends ConsumerWidget {
             value: l.showSidebar,
             onChanged: (_) => n.toggleSidebar(),
             shortcut: LayoutShortcuts.sidebarKey,
-            child: const Text('Sol menü'),
+            child: Text(l10n.layoutSidebar),
           ),
         CheckboxMenuButton(
           value: l.showList,
           onChanged: (_) => n.toggleList(),
           shortcut: LayoutShortcuts.listKey,
-          child: const Text('Not listesi'),
+          child: Text(l10n.layoutNoteList),
         ),
         CheckboxMenuButton(
           value: l.focusMode,
           onChanged: (_) => n.toggleFocus(),
           shortcut: LayoutShortcuts.focusKey,
-          child: const Text('Odak modu (yalnızca editör)'),
+          child: Text(l10n.layoutFocusMode),
         ),
         const Divider(height: 8),
         SubmenuButton(
           menuChildren: widthItems(l.textWidth, n.setTextWidth),
-          child: const Text('Metin genişliği'),
+          child: Text(l10n.layoutTextWidth),
         ),
         SubmenuButton(
           menuChildren: widthItems(l.focusTextWidth, n.setFocusTextWidth),
-          child: const Text('Odak modunda metin genişliği'),
+          child: Text(l10n.layoutFocusTextWidth),
         ),
         const Divider(height: 8),
         MenuItemButton(
           onPressed: n.resetWidths,
-          child: const Text('Panel genişliklerini sıfırla'),
+          child: Text(l10n.layoutResetWidths),
         ),
       ],
       builder: (context, controller, _) => IconButton(
-        tooltip: 'Görünüm',
+        tooltip: l10n.layoutMenuTooltip,
         icon: const Icon(Icons.view_quilt_outlined),
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),

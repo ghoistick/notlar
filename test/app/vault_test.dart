@@ -4,8 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notlar/app/vault.dart';
 import 'package:notlar/core/crypto/key_manager.dart';
 import 'package:notlar/core/crypto/keyring.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+
 
 void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late Directory dir;
 
   setUp(() => dir = Directory.systemTemp.createTempSync('vault_test'));

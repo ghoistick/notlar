@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_settings.dart';
+import '../../app/l10n.dart';
 import '../../core/text/checklist.dart';
 import '../../data/db/database.dart';
 import '../../data/repository/notes_repository.dart';
@@ -372,7 +373,7 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
           _body.text, _find.text, _options);
     } on FormatException catch (e) {
       matches = const [];
-      error = 'Geçersiz düzenli ifade: ${e.message}';
+      error = context.l10n.editorFindRegexError(e.message);
     }
 
     var current = -1;
@@ -444,8 +445,8 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
     final reps = MarkdownEditingController.replacementsFor(
         text, matches, _find.text, _replace.text, _options);
     _body.replaceRanges(matches, reps);
-    setState(() => _replaceInfo =
-        '${matches.length} değişiklik yapıldı. Geri almak için notta Ctrl+Z.');
+    setState(() =>
+        _replaceInfo = context.l10n.editorReplaceAllDone(matches.length));
     _runFind(reveal: false);
   }
 
@@ -488,10 +489,13 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
 
   Widget _findBar(ThemeData theme, bool readOnly) {
     final scheme = theme.colorScheme;
+    final l10n = context.l10n;
     final muted =
         theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
     final status = _matches.isEmpty
-        ? (_find.text.isEmpty || _findError != null ? '' : 'Sonuç yok')
+        ? (_find.text.isEmpty || _findError != null
+            ? ''
+            : l10n.editorFindNoResults)
         : '${_current + 1}/${_matches.length}';
     final message = _findError ?? _replaceInfo;
 
@@ -499,11 +503,12 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
       final narrow = c.maxWidth < 560;
 
       final options = Row(mainAxisSize: MainAxisSize.min, children: [
-        _optionToggle('Aa', 'Büyük/küçük harf ve Türkçe karakter duyarlı',
-            _matchCase, () => _matchCase = !_matchCase),
-        _optionToggle('ab', 'Yalnızca tam kelime', _wholeWord,
+        _optionToggle('Aa', l10n.editorFindMatchCaseTooltip, _matchCase,
+            () => _matchCase = !_matchCase),
+        _optionToggle('ab', l10n.editorFindWholeWordTooltip, _wholeWord,
             () => _wholeWord = !_wholeWord),
-        _optionToggle('.*', 'Düzenli ifade', _regex, () => _regex = !_regex),
+        _optionToggle('.*', l10n.editorFindRegexTooltip, _regex,
+            () => _regex = !_regex),
       ]);
       final statusText = Text(status, textAlign: TextAlign.center, style: muted);
 
@@ -524,10 +529,10 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
               },
               onSubmitted: (_) => _step(1),
               onEditingComplete: () {}, // Enter odağı kaybettirmesin
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
-                hintText: 'Notta ara',
-                prefixIcon: Icon(Icons.search, size: 18),
+                hintText: l10n.editorFindHint,
+                prefixIcon: const Icon(Icons.search, size: 18),
               ),
             ),
           ),
@@ -538,18 +543,18 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
           SizedBox(width: 64, child: statusText),
         ],
         IconButton(
-          tooltip: 'Önceki (Shift+Enter)',
+          tooltip: l10n.editorFindPreviousTooltip,
           icon: const Icon(Icons.keyboard_arrow_up),
           onPressed: _matches.isEmpty ? null : () => _step(-1),
         ),
         IconButton(
-          tooltip: 'Sonraki (Enter)',
+          tooltip: l10n.editorFindNextTooltip,
           icon: const Icon(Icons.keyboard_arrow_down),
           onPressed: _matches.isEmpty ? null : () => _step(1),
         ),
         if (!readOnly)
           IconButton(
-            tooltip: 'Değiştir (Ctrl+H)',
+            tooltip: l10n.editorReplaceToggleTooltip,
             isSelected: _replaceMode,
             icon: const Icon(Icons.find_replace, size: 20),
             onPressed: () => setState(() {
@@ -558,7 +563,7 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
             }),
           ),
         IconButton(
-          tooltip: 'Kapat (Esc)',
+          tooltip: l10n.editorFindCloseTooltip,
           icon: const Icon(Icons.close, size: 20),
           onPressed: _closeFind,
         ),
@@ -578,7 +583,9 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
                 onEditingComplete: () {}, // Enter odağı kaybettirmesin
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: _regex ? r'Yerine ($1, $2… gruplar)' : 'Yerine',
+                  hintText: _regex
+                      ? l10n.editorReplaceRegexHint
+                      : l10n.editorReplaceHint,
                   prefixIcon: const Icon(Icons.edit_outlined, size: 18),
                 ),
               ),
@@ -587,11 +594,13 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
           const SizedBox(width: 6),
           TextButton(
             onPressed: _canReplace ? _replaceCurrent : null,
-            child: const Text('Değiştir'),
+            child: Text(l10n.editorReplaceButton),
           ),
           TextButton(
             onPressed: _canReplace ? _replaceAll : null,
-            child: Text(narrow ? 'Tümü' : 'Tümünü değiştir'),
+            child: Text(narrow
+                ? l10n.editorReplaceAllShortButton
+                : l10n.editorReplaceAllButton),
           ),
         ]),
       );
@@ -646,7 +655,7 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
     _body.theme = MarkdownTheme.of(context);
     // LayoutBuilder içinde değil burada okunur: ref.watch build sırasında
     // çağrılmalı.
-    final textMaxWidth = _textMaxWidth();
+    final textWidth = _textWidth();
 
     return Material(
       color: tint ?? theme.colorScheme.surface,
@@ -670,7 +679,7 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
                   !_isChecklist && _sideTocAvailable && _tocOpen;
               return Row(children: [
                 Expanded(
-                    child: _content(theme, note, readOnly, textMaxWidth)),
+                    child: _content(theme, note, readOnly, textWidth)),
                 if (showSide) ...[
                   const VerticalDivider(width: 1),
                   SizedBox(width: 240, child: _tocPanel()),
@@ -686,21 +695,24 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
 
   /// Metin sütununun en büyük genişliği: odak modunda ayrı bir ayar
   /// kullanılır. Telefonda (PaneHost yok) odak modu yoktur.
-  double _textMaxWidth() {
+  TextWidth _textWidth() {
     final (normal, focus, focusMode) = ref.watch(layoutProvider
         .select((l) => (l.textWidth, l.focusTextWidth, l.focusMode)));
     final inFocus = focusMode && PaneHost.maybeOf(context) != null;
-    return (inFocus ? focus : normal).maxWidth;
+    return inFocus ? focus : normal;
   }
 
   Widget _content(
-      ThemeData theme, Note note, bool readOnly, double maxWidth) {
-    return Align(
+      ThemeData theme, Note note, bool readOnly, TextWidth width) {
+    // Telefonda (dar ekran) iç boşluk her zaman küçük tutulur.
+    final narrow = PaneHost.maybeOf(context) == null;
+    final side = narrow ? 16.0 : width.sidePadding;
+    return LayoutBuilder(builder: (context, c) => Align(
       alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
+      child: SizedBox(
+        width: width.columnWidth(c.maxWidth),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 8, 28, 0),
+          padding: EdgeInsets.fromLTRB(side, 8, side, 0),
           child: Column(children: [
             TextField(
               controller: _title,
@@ -711,8 +723,8 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
               onSubmitted: (_) => _bodyFocus.requestFocus(),
               decoration: InputDecoration.collapsed(
                 hintText: note.kind == NoteKind.snippet
-                    ? 'Başlık (isteğe bağlı)'
-                    : 'Başlık',
+                    ? context.l10n.editorTitleOptionalHint
+                    : context.l10n.editorTitleHint,
               ),
             ),
             const SizedBox(height: 4),
@@ -770,8 +782,8 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
                     inputFormatters: [ListContinuationFormatter()],
                     onTap: readOnly ? null : _onBodyTap,
                     style: theme.textTheme.bodyLarge?.copyWith(height: 1.55),
-                    decoration: const InputDecoration.collapsed(
-                        hintText: 'Yazmaya başla…'),
+                    decoration: InputDecoration.collapsed(
+                        hintText: context.l10n.editorBodyHint),
                   ),
                 ),
               ),
@@ -779,7 +791,7 @@ class _EditorPaneState extends ConsumerState<EditorPane> {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -849,25 +861,26 @@ class _TocPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = context.l10n;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 4, 4),
         child: Row(children: [
           Expanded(
-            child: Text('İçindekiler',
+            child: Text(l10n.editorTocTitle,
                 style: theme.textTheme.titleSmall
                     ?.copyWith(fontWeight: FontWeight.w600)),
           ),
           IconButton(
-            tooltip: 'Tümünü daralt',
+            tooltip: l10n.editorTocFoldAllTooltip,
             iconSize: 18,
             visualDensity: VisualDensity.compact,
             onPressed: headings.isEmpty ? null : onFoldAll,
             icon: const Icon(Icons.unfold_less),
           ),
           IconButton(
-            tooltip: 'Tümünü genişlet',
+            tooltip: l10n.editorTocUnfoldAllTooltip,
             iconSize: 18,
             visualDensity: VisualDensity.compact,
             onPressed: headings.isEmpty ? null : onUnfoldAll,
@@ -880,8 +893,7 @@ class _TocPanel extends StatelessWidget {
             ? Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 child: Text(
-                  'Bu notta başlık yok. # ile başlayan satırlar burada '
-                  'listelenir.',
+                  l10n.editorTocEmpty,
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
@@ -923,7 +935,9 @@ class _TocItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final title = heading.title.isEmpty ? 'Başlıksız bölüm' : heading.title;
+    final title = heading.title.isEmpty
+        ? context.l10n.editorTocUntitledSection
+        : heading.title;
 
     return InkWell(
       onTap: onJump,
@@ -934,7 +948,9 @@ class _TocItem extends StatelessWidget {
             width: 28,
             child: heading.foldable
                 ? IconButton(
-                    tooltip: folded ? 'Bölümü aç' : 'Bölümü daralt (Ctrl+.)',
+                    tooltip: folded
+                        ? context.l10n.editorTocUnfoldTooltip
+                        : context.l10n.editorTocFoldTooltip,
                     visualDensity: VisualDensity.compact,
                     iconSize: 18,
                     padding: EdgeInsets.zero,
@@ -982,6 +998,7 @@ class _Toolbar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final isChecklist = note.type == NoteType.checklist;
     final folderName = note.folderId == null
         ? null
@@ -1008,44 +1025,46 @@ class _Toolbar extends ConsumerWidget {
         ],
         const Spacer(),
         IconButton(
-          tooltip: isChecklist ? 'Metne çevir' : 'Listeye çevir',
+          tooltip: isChecklist
+              ? l10n.editorToTextTooltip
+              : l10n.editorToChecklistTooltip,
           icon: Icon(isChecklist ? Icons.notes : Icons.checklist),
           onPressed: onToggleChecklist,
         ),
         if (!isChecklist) ...[
           IconButton(
-            tooltip: 'Notta ara (Ctrl+F)',
+            tooltip: l10n.editorFindTooltip,
             icon: const Icon(Icons.find_in_page_outlined),
             onPressed: onFind,
           ),
           IconButton(
-            tooltip: 'İçindekiler',
+            tooltip: l10n.editorTocTitle,
             isSelected: tocOpen,
             icon: const Icon(Icons.toc),
             onPressed: onToggleToc,
           ),
         ],
         IconButton(
-          tooltip: note.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle',
+          tooltip: note.pinned ? l10n.noteActionUnpin : l10n.noteActionPin,
           isSelected: note.pinned,
           icon: const Icon(Icons.push_pin_outlined),
           selectedIcon: const Icon(Icons.push_pin),
           onPressed: () => togglePin(ref, note),
         ),
         IconButton(
-          tooltip: 'Etiketler',
+          tooltip: l10n.noteTagsTitle,
           icon: const Icon(Icons.label_outline),
           onPressed: () => editNoteTagsDialog(context, ref, note.id),
         ),
         IconButton(
-          tooltip: 'Not rengi',
+          tooltip: l10n.noteColorTitle,
           icon: Icon(Icons.palette_outlined,
               color: noteColorFor(note.color)?.swatch),
           onPressed: () => pickNoteColor(context, ref, note),
         ),
         Builder(
           builder: (btnContext) => IconButton(
-            tooltip: 'Diğer işlemler',
+            tooltip: l10n.commonMoreActionsTooltip,
             icon: const Icon(Icons.more_vert),
             onPressed: () {
               final box = btnContext.findRenderObject() as RenderBox;
@@ -1117,12 +1136,12 @@ class _TrashBanner extends ConsumerWidget {
         const LayoutControls(),
         const SizedBox(width: 12),
         Expanded(
-          child: Text('Bu not çöp kutusunda. Düzenlemek için geri yükle.',
+          child: Text(context.l10n.editorTrashBanner,
               style: TextStyle(color: scheme.onPrimaryContainer)),
         ),
         TextButton(
           onPressed: () => ref.read(repositoryProvider).restoreNote(note.id),
-          child: const Text('Geri yükle'),
+          child: Text(context.l10n.commonRestore),
         ),
       ]),
     );
@@ -1141,7 +1160,8 @@ class _Footer extends StatelessWidget {
       child: Row(children: [
         const Spacer(),
         Text(
-          'Son düzenleme ${formatLongDate(note.updatedAt)}',
+          context.l10n.editorLastEdited(formatLongDate(note.updatedAt,
+              locale: context.l10n.localeName)),
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
@@ -1164,14 +1184,14 @@ class EmptyEditor extends ConsumerWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.edit_note, size: 44, color: theme.colorScheme.outline),
             const SizedBox(height: 12),
-            Text('Bir not seç ya da yeni bir not oluştur.',
+            Text(context.l10n.editorEmptyMessage,
                 style: theme.textTheme.bodyLarge
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () => createNoteInView(context, ref),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Yeni not'),
+              label: Text(context.l10n.editorNewNoteButton),
             ),
           ]),
         ),

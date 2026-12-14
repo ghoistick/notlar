@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/l10n.dart';
 import '../../backup/backup_service.dart';
 import '../../sync/google_account.dart';
 import '../common/format.dart';
@@ -42,7 +43,7 @@ class _BackupDialog extends StatelessWidget {
   Future<void> _changeDirectory(BuildContext context) async {
     final dir = await getDirectoryPath(
       initialDirectory: service.directory,
-      confirmButtonText: 'Bu klasörü kullan',
+      confirmButtonText: context.l10n.backupUseFolder,
     );
     if (dir != null) await service.setDirectory(dir);
   }
@@ -87,6 +88,7 @@ class _BackupDialog extends StatelessWidget {
   /// bağlantısı) sırayla istenir, sonra yedek alınır.
   Future<void> _backupNow(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     void say(String msg) =>
         messenger.showSnackBar(SnackBar(content: Text(msg)));
 
@@ -101,7 +103,7 @@ class _BackupDialog extends StatelessWidget {
         if (google.busy) return; // bağlanma zaten sürüyor
         await google.connect();
         if (!service.driveConnected) {
-          say(google.error ?? 'Google Drive\'a bağlanılamadı.');
+          say(google.error ?? l10n.backupDriveConnectFailed);
           return;
         }
       }
@@ -109,14 +111,12 @@ class _BackupDialog extends StatelessWidget {
 
     final ok = await service.backupNow();
     if (!ok) {
-      say(service.lastError ?? 'Yedek alınamadı.');
+      say(service.lastError ?? l10n.backupFailed);
     } else if (service.toDrive) {
-      say('Yedek Google Drive\'a (uygulama klasörü) alındı ve doğrulandı.');
+      say(l10n.backupDoneDrive);
     } else {
       final file = service.lastFile;
-      say(file == null
-          ? 'Yedek alındı ve doğrulandı.'
-          : 'Yedek alındı ve doğrulandı: $file');
+      say(file == null ? l10n.backupDone : l10n.backupDoneFile(file));
     }
   }
 
@@ -127,33 +127,38 @@ class _BackupDialog extends StatelessWidget {
     final muted =
         theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
     final phone = s.toDrive;
+    final l10n = context.l10n;
 
     final String place;
     final String detail;
     final List<Widget> actions;
     if (phone) {
-      place = 'Google Drive (uygulama klasörü)';
+      place = l10n.backupPlaceDrive;
       if (s.driveConnected) {
-        detail = google.email == null ? 'Bağlı' : 'Hesap: ${google.email}';
+        detail = google.email == null
+            ? l10n.backupConnected
+            : l10n.backupAccount(google.email!);
       } else if (!google.loaded || google.busy) {
-        detail = 'Google bağlantısı denetleniyor…';
+        detail = l10n.backupCheckingGoogle;
       } else {
-        detail = 'Henüz bağlı değil. Yedeklerken Google hesabını seçmen '
-            'istenecek.';
+        detail = l10n.backupNotConnected;
       }
       actions = [
         if (google.loaded && !google.busy && !s.driveConnected)
-          TextButton(onPressed: google.connect, child: const Text('Bağlan')),
+          TextButton(
+              onPressed: google.connect,
+              child: Text(l10n.backupConnectButton)),
       ];
     } else {
-      place = 'Bu bilgisayarda';
+      place = l10n.backupPlaceLocal;
       detail = s.directory ?? '…';
       actions = [
         TextButton(
           onPressed: () => _changeDirectory(context),
-          child: const Text('Klasörü değiştir'),
+          child: Text(l10n.backupChangeFolder),
         ),
-        TextButton(onPressed: _openDirectory, child: const Text('Klasörü aç')),
+        TextButton(
+            onPressed: _openDirectory, child: Text(l10n.backupOpenFolder)),
       ];
     }
 
@@ -177,7 +182,7 @@ class _BackupDialog extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Yedeğin alınacağı yer', style: muted),
+                  Text(l10n.backupDestination, style: muted),
                   const SizedBox(height: 2),
                   Text(place,
                       style: theme.textTheme.titleSmall
@@ -206,13 +211,12 @@ class _BackupDialog extends StatelessWidget {
                       dimension: 18,
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.backup_outlined),
-              label: Text(s.running ? 'Yedek alınıyor…' : 'Şimdi yedekle'),
+              label: Text(s.running ? l10n.backupRunning : l10n.backupNowButton),
             ),
           ),
           if (s.loaded && !s.hasPassword) ...[
             const SizedBox(height: 6),
-            Text('İlk yedekte bir yedek parolası belirlemen istenecek.',
-                style: muted),
+            Text(l10n.backupPasswordFirstHint, style: muted),
           ],
         ],
       ),
@@ -224,6 +228,7 @@ class _BackupDialog extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final muted = theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final l10n = context.l10n;
 
     return ListenableBuilder(
       listenable: Listenable.merge([service, google]),
@@ -232,7 +237,7 @@ class _BackupDialog extends StatelessWidget {
         final phone = s.toDrive;
         final engineReady = phone || s.sevenZipPath != null;
         return AlertDialog(
-          title: const Text('Yedekleme'),
+          title: Text(l10n.backupTitle),
           content: SizedBox(
             width: 480,
             child: SingleChildScrollView(
@@ -246,73 +251,56 @@ class _BackupDialog extends StatelessWidget {
                   if (s.loaded && !phone && s.sevenZipPath == null) ...[
                     const SizedBox(height: 12),
                     _Warning(
-                      text: '7-Zip bulunamadı. Yedek almak ve yedekleri açmak '
-                          'için 7-zip.org adresinden 7-Zip\'i kur.',
+                      text: l10n.backupNo7zip,
                       action: TextButton(
                         onPressed: s.relocateSevenZip,
-                        child: const Text('Yeniden ara'),
+                        child: Text(l10n.backupSearchAgain),
                       ),
                     ),
                   ],
                   const SizedBox(height: 12),
                   Text(
-                    phone
-                        ? 'Notlar AES-256 ile şifreli bir ZIP arşivi olarak '
-                            'Drive\'ın uygulamaya özel klasörüne kaydedilir. Bu '
-                            'klasör Drive\'da görünmez; yedekleri buradan ya da '
-                            'bilgisayardaki Müsvedde\'den geri yükleyebilirsin. '
-                            'İçinde notlar Markdown dosyaları olarak, klasör '
-                            'yapınla birlikte durur.'
-                        : 'Notlar şifreli bir 7-Zip arşivi olarak kaydedilir. '
-                            'Arşivi uygulama olmadan da 7-Zip ve yedek parolanla '
-                            'açabilirsin; içinde notlar Markdown dosyaları olarak, '
-                            'klasör yapınla birlikte durur.',
+                    phone ? l10n.backupInfoDrive : l10n.backupInfoLocal,
                     style: muted,
                   ),
                   const SizedBox(height: 20),
-                  Text('Yedek parolası',
+                  Text(l10n.backupPasswordSection,
                       style: theme.textTheme.titleSmall
                           ?.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Text(
                     s.hasPassword
-                        ? 'Belirlendi. Değiştirirsen yeni parola yalnızca bundan '
-                            'sonraki yedeklerde geçerli olur; eski yedekler eski '
-                            'parolayla açılır.'
+                        ? l10n.backupPasswordSetInfo
                         : phone
-                            ? 'Henüz belirlenmedi. Bilgisayardaki Müsvedde\'de '
-                                'kullandığın yedek parolasını girersen iki cihazın '
-                                'yedekleri aynı parolayla açılır.'
-                            : 'Henüz belirlenmedi. Arşivleri 7-Zip ile açarken '
-                                'bu parolayı gireceksin.',
+                            ? l10n.backupPasswordUnsetPhone
+                            : l10n.backupPasswordUnsetLocal,
                     style: muted,
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton(
                     onPressed: () => _setPassword(context),
-                    child: Text(s.hasPassword ? 'Parolayı değiştir' : 'Parola belirle'),
+                    child: Text(s.hasPassword
+                        ? l10n.backupChangePassword
+                        : l10n.backupSetPassword),
                   ),
                   const SizedBox(height: 16),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: s.auto,
                     onChanged: s.setAuto,
-                    title: const Text('Otomatik yedekle'),
+                    title: Text(l10n.backupAutoTitle),
                     subtitle: Text(
-                      'Değişiklikten 2 dakika sonra ve uygulamayı kilitlerken. '
-                      'Son 24 saatin tüm yedekleri ve 30 güne kadar her günün '
-                      'son yedeği saklanır; daha eskiler silinir.',
+                      l10n.backupAutoHint,
                       style: muted,
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text('Geri yükleme',
+                  Text(l10n.backupRestoreSection,
                       style: theme.textTheme.titleSmall
                           ?.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Text(
-                    'Bir yedekteki notlardan uygulamada bulunmayanları geri '
-                    'getirir. Mevcut notların üzerine yazılmaz.',
+                    l10n.backupRestoreHint,
                     style: muted,
                   ),
                   const SizedBox(height: 8),
@@ -323,12 +311,14 @@ class _BackupDialog extends StatelessWidget {
                             ? null
                             : onRestoreDrive,
                         icon: const Icon(Icons.cloud_download_outlined, size: 18),
-                        label: const Text('Drive\'daki yedekten…'),
+                        label: Text(l10n.backupRestoreDrive),
                       ),
                     OutlinedButton.icon(
                       onPressed: !engineReady || s.running ? null : onRestore,
                       icon: const Icon(Icons.restore, size: 18),
-                      label: Text(phone ? 'Dosyadan…' : 'Yedekten geri yükle…'),
+                      label: Text(phone
+                          ? l10n.backupRestoreFile
+                          : l10n.backupRestoreBackup),
                     ),
                   ]),
                 ],
@@ -338,7 +328,7 @@ class _BackupDialog extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Kapat'),
+              child: Text(l10n.commonClose),
             ),
           ],
         );
@@ -356,36 +346,38 @@ class _StatusBox extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final s = service;
+    final l10n = context.l10n;
 
     final String text;
     IconData icon = Icons.check_circle_outline;
     Color color = scheme.primary;
 
     if (!s.loaded) {
-      text = 'Yükleniyor…';
+      text = l10n.commonLoading;
       icon = Icons.hourglass_empty;
     } else if (s.running) {
-      text = 'Yedek alınıyor…';
+      text = l10n.backupRunning;
       icon = Icons.sync;
     } else if (s.lastError != null) {
       text = s.lastError!;
       icon = Icons.error_outline;
       color = scheme.error;
     } else if (s.lastSuccessAt != null) {
-      final when = formatLongDate(s.lastSuccessAt!.millisecondsSinceEpoch);
+      final when = formatLongDate(s.lastSuccessAt!.millisecondsSinceEpoch,
+          locale: l10n.localeName);
       final file = s.lastFile;
       final String where;
       if (s.toDrive) {
         // Telefonda lastFile "Drive: notlar-yedek-....zip" biçimindedir.
         final name = file?.replaceFirst('Drive: ', '');
-        where = '\nKonum: Google Drive (uygulama klasörü)'
+        where = '\n${l10n.backupLocation(l10n.backupPlaceDrive)}'
             '${name == null ? '' : '\n$name'}';
       } else {
-        where = file == null ? '' : '\nKonum: $file';
+        where = file == null ? '' : '\n${l10n.backupLocation(file)}';
       }
-      text = 'Son yedek: $when$where';
+      text = '${l10n.backupLast(when)}$where';
     } else {
-      text = 'Henüz yedek alınmadı.';
+      text = l10n.backupNone;
       icon = Icons.info_outline;
       color = scheme.onSurfaceVariant;
     }
@@ -451,7 +443,7 @@ class _BackupPasswordDialogState extends State<_BackupPasswordDialog> {
   }
 
   void _submit() {
-    final problem = validateNewPassword(_password.text, _confirm.text);
+    final problem = validateNewPassword(_password.text, _confirm.text, context.l10n);
     if (problem != null) {
       setState(() => _error = problem);
       return;
@@ -462,28 +454,30 @@ class _BackupPasswordDialogState extends State<_BackupPasswordDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     return AlertDialog(
-      title: Text(widget.isChange ? 'Yedek parolasını değiştir' : 'Yedek parolası'),
+      title: Text(widget.isChange
+          ? l10n.backupChangePasswordTitle
+          : l10n.backupPasswordSection),
       content: SizedBox(
         width: 380,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(
-            'Bu parolayı unutursan yedekleri açamazsın. Ana parolandan farklı '
-            'bir parola seçmen önerilir.',
+            l10n.backupPasswordWarning,
             style: theme.textTheme.bodyMedium
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
           PasswordField(
             controller: _password,
-            label: 'Yedek parolası',
+            label: l10n.backupPasswordSection,
             autofocus: true,
             textInputAction: TextInputAction.next,
           ),
           const SizedBox(height: 12),
           PasswordField(
             controller: _confirm,
-            label: 'Parolayı tekrar yaz',
+            label: l10n.setupConfirmPasswordLabel,
             errorText: _error,
             onSubmitted: (_) => _submit(),
           ),
@@ -492,9 +486,9 @@ class _BackupPasswordDialogState extends State<_BackupPasswordDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('İptal'),
+          child: Text(l10n.commonCancel),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Kaydet')),
+        FilledButton(onPressed: _submit, child: Text(l10n.commonSave)),
       ],
     );
   }

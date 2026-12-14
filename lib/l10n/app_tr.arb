@@ -1,0 +1,1198 @@
+{
+  "@@locale": "tr",
+  "languageName": "Türkçe",
+  "@languageName": {
+    "description": "Bu dilin kendi dilindeki adı; dil menüsünde görünür."
+  },
+  "languageSystem": "Sistem dili",
+  "languageSystemResolved": "Sistem dili ({language})",
+  "@languageSystemResolved": {
+    "description": "İlk açılış ekranı; language, sistem diline göre seçilecek dilin adıdır.",
+    "placeholders": {
+      "language": {
+        "type": "String",
+        "example": "Türkçe"
+      }
+    }
+  },
+  "languageMenuTooltip": "Dil",
+  "languageSetupTitle": "Dilini seç",
+  "languageSetupMessage": "Arayüz dilini daha sonra kilit ekranından ya da sol menüdeki Görünüm menüsünden değiştirebilirsin.",
+  "commonContinue": "Devam",
+  "commonCreate": "Oluştur",
+  "commonSave": "Kaydet",
+  "commonBack": "Geri dön",
+  "lockPasswordDueNotice": "Ana parolanı unutmaman için ayda bir kez soruluyor.",
+  "lockPinTooManyError": "Çok fazla yanlış PIN denemesi. Güvenlik için hızlı kilit açma kapatıldı; ana parolanla aç.",
+  "lockPinWrongError": "{count, plural, other{PIN yanlış. {count} deneme hakkın kaldı.}}",
+  "@lockPinWrongError": {
+    "description": "Yanlış PIN; count kalan deneme sayısıdır (1-4).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lockUnlockFailedError": "Kilit açılamadı: {error}",
+  "@lockUnlockFailedError": {
+    "description": "Beklenmeyen hata; error teknik mesajdır, çevrilmez.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "lockBiometricReason": "Müsvedde'yi açmak için kimliğini doğrula",
+  "@lockBiometricReason": {
+    "description": "İşletim sisteminin parmak izi penceresinde görünür."
+  },
+  "lockPasswordWrongError": "Parola yanlış.",
+  "lockRecoveryKeyInvalidError": "Kurtarma anahtarı geçersiz.",
+  "lockResetFailedError": "Parola sıfırlanamadı: {error}",
+  "@lockResetFailedError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "lockUpdateReadyButton": "Yeni sürüm hazır: {version}",
+  "@lockUpdateReadyButton": {
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.1.0"
+      }
+    }
+  },
+  "lockPinMessage": "PIN kodunu gir.",
+  "lockPinUnlockButton": "Aç",
+  "lockBiometricButton": "Parmak iziyle aç",
+  "lockUsePasswordButton": "Ana parolayla aç",
+  "lockResetTitle": "Parolanı sıfırla",
+  "lockResetMessage": "Kurtarma anahtarını ve yeni ana parolanı gir. Notların silinmez, yalnızca parola değişir.",
+  "lockRecoveryKeyLabel": "Kurtarma anahtarı",
+  "lockNewPasswordLabel": "Yeni ana parola",
+  "lockConfirmPasswordLabel": "Yeni parolayı tekrar yaz",
+  "lockSaveNewPasswordButton": "Yeni parolayı kaydet",
+  "lockPasswordMessage": "Devam etmek için ana parolanı gir.",
+  "lockPasswordLabel": "Ana parola",
+  "lockPasswordUnlockButton": "Kilidi aç",
+  "lockUsePinButton": "PIN ile aç",
+  "lockForgotPasswordButton": "Parolamı unuttum",
+  "sidebarLockTooltip": "Kilitle (Ctrl+L)",
+  "sidebarAllNotes": "Tüm notlar",
+  "sidebarSnippets": "Kısa notlar",
+  "sidebarFolders": "Klasörler",
+  "sidebarNewFolderTooltip": "Yeni klasör",
+  "sidebarFoldersEmptyHint": "Notlarını projelere ayırmak için klasör oluştur.",
+  "sidebarTags": "Etiketler",
+  "sidebarNewTagTooltip": "Yeni etiket",
+  "sidebarTagsEmptyHint": "Etiketler klasörden bağımsız olarak notları gruplar.",
+  "sidebarArchive": "Arşiv",
+  "sidebarTrash": "Çöp kutusu",
+  "sidebarImport": "İçe aktar",
+  "sidebarSecurity": "Kilit ve güvenlik",
+  "sidebarSync": "Senkronizasyon",
+  "sidebarSyncProblem": "Senkronizasyon: sorun var",
+  "sidebarBackup": "Yedekleme",
+  "sidebarBackupNeedsSetup": "Yedekleme: ayar gerekli",
+  "sidebarNewVersion": "Yeni sürüm: {version}",
+  "@sidebarNewVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.1.0"
+      }
+    }
+  },
+  "sidebarAbout": "Hakkında",
+  "sidebarSectionExpandTooltip": "Bölümü aç",
+  "sidebarSectionCollapseTooltip": "Bölümü daralt",
+  "sidebarMoreActionsTooltip": "Diğer işlemler",
+  "sidebarMenuRename": "Yeniden adlandır",
+  "sidebarMenuColor": "Renk",
+  "sidebarMenuDelete": "Sil",
+  "sidebarFolderAddSubfolder": "Alt klasör ekle",
+  "sidebarFolderMoveToRoot": "Köke taşı",
+  "sidebarNewFolderTitle": "Yeni klasör",
+  "sidebarNewSubfolderTitle": "Yeni alt klasör",
+  "sidebarFolderNameLabel": "Klasör adı",
+  "sidebarRenameFolderTitle": "Klasörü yeniden adlandır",
+  "sidebarFolderColorTitle": "Klasör rengi",
+  "sidebarFolderDeleteTitle": "Klasör silinsin mi?",
+  "sidebarFolderDeleteMessage": "“{name}”, alt klasörleri ve içindeki notlar çöp kutusuna taşınacak. Çöp kutusundan geri yükleyebilirsin.",
+  "@sidebarFolderDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sidebarMoveToTrashButton": "Çöpe taşı",
+  "sidebarNewTagTitle": "Yeni etiket",
+  "sidebarTagNameLabel": "Etiket adı",
+  "sidebarRenameTagTitle": "Etiketi yeniden adlandır",
+  "sidebarTagColorTitle": "Etiket rengi",
+  "sidebarTagDeleteTitle": "Etiket silinsin mi?",
+  "sidebarTagDeleteMessage": "“{name}” etiketi tüm notlardan kaldırılacak. Notların kendisi silinmez.",
+  "@sidebarTagDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sidebarTagDeleteButton": "Etiketi sil",
+  "sidebarAppearanceTooltip": "Görünüm ve dil",
+  "sidebarThemeSection": "Tema",
+  "sidebarLanguageSection": "Dil",
+  "themeSystem": "Sistem ayarını izle",
+  "themeLight": "Açık",
+  "themeDark": "Koyu",
+  "commonCancel": "İptal",
+  "commonDelete": "Sil",
+  "commonRestore": "Geri yükle",
+  "commonUndo": "Geri al",
+  "commonMoreActionsTooltip": "Diğer işlemler",
+  "colorNone": "Renksiz",
+  "viewFolderFallback": "Klasör",
+  "viewTagFallback": "Etiket",
+  "noteUntitled": "Başlıksız",
+  "noteListMenuTooltip": "Klasörler ve etiketler",
+  "noteListNewSnippetTooltip": "Yeni kısa not (Ctrl+Shift+N)",
+  "noteListNewNoteTooltip": "Yeni not (Ctrl+N)",
+  "noteListSearchHint": "Ara",
+  "noteListClearSearchTooltip": "Aramayı temizle",
+  "noteListLoadError": "Notlar yüklenemedi: {error}",
+  "@noteListLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noteListSortTooltip": "Sırala: {sort}",
+  "@noteListSortTooltip": {
+    "placeholders": {
+      "sort": {
+        "type": "String"
+      }
+    }
+  },
+  "noteSortUpdated": "Değiştirme tarihi",
+  "noteSortCreated": "Oluşturma tarihi",
+  "noteSortTitle": "Başlık",
+  "noteSortSize": "Boyut",
+  "noteSortColor": "Renk",
+  "noteSortTag": "Etiket",
+  "noteSortRelevance": "En iyi eşleşme",
+  "noteSortNewestFirst": "En yeni önce",
+  "noteSortOldestFirst": "En eski önce",
+  "noteSortLargestFirst": "En büyük önce",
+  "noteSortSmallestFirst": "En küçük önce",
+  "noteListEmptySnippet": "Boş kısa not",
+  "noteListSnippetDragLabel": "Kısa not",
+  "noteListChecklistProgress": "{done}/{total} tamamlandı",
+  "@noteListChecklistProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "noteListNoResults": "“{query}” için sonuç yok.",
+  "@noteListNoResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "noteListEmptyAll": "Henüz not yok. Ctrl+N ile ilk notunu oluştur.",
+  "noteListEmptySnippets": "Kısa not yok. Hap bilgileri burada kart olarak tutabilirsin.",
+  "noteListEmptyFolder": "Bu klasörde not yok.",
+  "noteListEmptyTag": "Bu etikete sahip not yok.",
+  "noteListEmptyArchive": "Arşiv boş.",
+  "noteListEmptyTrash": "Çöp kutusu boş.",
+  "noteActionPin": "Sabitle",
+  "noteActionUnpin": "Sabitlemeyi kaldır",
+  "noteActionToFullNote": "Tam nota çevir",
+  "noteActionToSnippet": "Kısa nota çevir",
+  "noteActionMoveMenu": "Klasöre taşı…",
+  "noteActionTagsMenu": "Etiketler…",
+  "noteActionColorMenu": "Renk…",
+  "noteActionArchive": "Arşivle",
+  "noteActionUnarchive": "Arşivden çıkar",
+  "noteActionTrash": "Çöpe at",
+  "noteColorTitle": "Not rengi",
+  "noteTrashedSnack": "Not çöp kutusuna taşındı.",
+  "noteMoveTitle": "Klasöre taşı",
+  "noteMoveNoFolder": "Klasörsüz",
+  "noteTagsTitle": "Etiketler",
+  "noteTagsNewLabel": "Yeni etiket",
+  "noteTagsAddTooltip": "Etiket ekle",
+  "noteTagsEmpty": "Henüz etiket yok. Yukarıdan ekleyebilirsin.",
+  "editorFindRegexError": "Geçersiz düzenli ifade: {error}",
+  "@editorFindRegexError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "editorReplaceAllDone": "{count, plural, other{{count} değişiklik yapıldı. Geri almak için notta Ctrl+Z.}}",
+  "@editorReplaceAllDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editorFindMatchCaseTooltip": "Büyük/küçük harf ve Türkçe karakter duyarlı",
+  "editorFindWholeWordTooltip": "Yalnızca tam kelime",
+  "editorFindRegexTooltip": "Düzenli ifade",
+  "editorFindNoResults": "Sonuç yok",
+  "editorFindHint": "Notta ara",
+  "editorFindPreviousTooltip": "Önceki (Shift+Enter)",
+  "editorFindNextTooltip": "Sonraki (Enter)",
+  "editorReplaceToggleTooltip": "Değiştir (Ctrl+H)",
+  "editorFindCloseTooltip": "Kapat (Esc)",
+  "editorReplaceHint": "Yerine",
+  "editorReplaceRegexHint": "Yerine ($1, $2… gruplar)",
+  "editorReplaceButton": "Değiştir",
+  "editorReplaceAllShortButton": "Tümü",
+  "editorReplaceAllButton": "Tümünü değiştir",
+  "editorTitleHint": "Başlık",
+  "editorTitleOptionalHint": "Başlık (isteğe bağlı)",
+  "editorBodyHint": "Yazmaya başla…",
+  "editorTocTitle": "İçindekiler",
+  "editorTocFoldAllTooltip": "Tümünü daralt",
+  "editorTocUnfoldAllTooltip": "Tümünü genişlet",
+  "editorTocEmpty": "Bu notta başlık yok. # ile başlayan satırlar burada listelenir.",
+  "editorTocUntitledSection": "Başlıksız bölüm",
+  "editorTocUnfoldTooltip": "Bölümü aç",
+  "editorTocFoldTooltip": "Bölümü daralt (Ctrl+.)",
+  "editorToTextTooltip": "Metne çevir",
+  "editorToChecklistTooltip": "Listeye çevir",
+  "editorFindTooltip": "Notta ara (Ctrl+F)",
+  "editorTrashBanner": "Bu not çöp kutusunda. Düzenlemek için geri yükle.",
+  "editorLastEdited": "Son düzenleme {date}",
+  "@editorLastEdited": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "editorEmptyMessage": "Bir not seç ya da yeni bir not oluştur.",
+  "editorNewNoteButton": "Yeni not",
+  "layoutOpenMenuTooltip": "Menüyü aç",
+  "layoutFocusEnterTooltip": "Odak modu (F11)",
+  "layoutFocusExitTooltip": "Odak modundan çık (F11)",
+  "layoutMenuTooltip": "Görünüm",
+  "layoutSidebar": "Sol menü",
+  "layoutNoteList": "Not listesi",
+  "layoutFocusMode": "Odak modu (yalnızca editör)",
+  "layoutTextWidth": "Metin genişliği",
+  "layoutFocusTextWidth": "Odak modunda metin genişliği",
+  "layoutResetWidths": "Panel genişliklerini sıfırla",
+  "textWidthReadable": "Okunaklı (760 px)",
+  "textWidthWide": "Geniş (alanın %92'si, en fazla 1400 px)",
+  "textWidthFull": "Tam genişlik",
+  "formatHeadingTooltip": "Başlık",
+  "formatHeadingLevel": "Başlık {level}",
+  "@formatHeadingLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "formatNormalText": "Normal metin",
+  "formatBoldTooltip": "Kalın (Ctrl+B)",
+  "formatItalicTooltip": "İtalik (Ctrl+I)",
+  "formatStrikeTooltip": "Üstü çizili",
+  "formatCodeTooltip": "Kod",
+  "formatBulletListTooltip": "Madde listesi",
+  "formatTaskListTooltip": "Yapılacaklar (Ctrl+Enter)",
+  "formatNumberedListTooltip": "Numaralı liste",
+  "formatTextColorTooltip": "Yazı rengi",
+  "formatHighlightTooltip": "Vurgu rengi",
+  "checklistDeleteCheckedTitle": "İşaretlenenleri sil",
+  "checklistDeleteCheckedMessage": "{count, plural, other{{count} işaretli madde silinecek. Gerekirse sürüm geçmişinden geri alabilirsin.}}",
+  "@checklistDeleteCheckedMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "checklistItemHint": "Liste öğesi",
+  "checklistCheckedSection": "İşaretlenenler ({count})",
+  "@checklistCheckedSection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "checklistActionsTooltip": "Liste işlemleri",
+  "checklistUncheckAll": "Tüm işaretleri kaldır",
+  "checklistDeleteItemTooltip": "Öğeyi sil",
+  "colorRed": "Kırmızı",
+  "colorOrange": "Turuncu",
+  "colorYellow": "Sarı",
+  "colorGreen": "Yeşil",
+  "colorTeal": "Turkuaz",
+  "colorBlue": "Mavi",
+  "colorPurple": "Mor",
+  "colorGray": "Gri",
+  "commonClose": "Kapat",
+  "commonCopy": "Kopyala",
+  "lockShowPasswordTooltip": "Parolayı göster",
+  "lockHidePasswordTooltip": "Parolayı gizle",
+  "lockPasswordTooShortError": "Parola en az {min} karakter olmalı.",
+  "@lockPasswordTooShortError": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "lockPasswordsMismatchError": "Parolalar aynı değil.",
+  "quickPinNotSetUp": "PIN kilidi kurulu değil; ana parolanla aç.",
+  "quickBiometricNotSetUp": "Parmak iziyle açma kurulu değil.",
+  "quickPinRequired": "Önce bir PIN belirle.",
+  "quickCorrupted": "Bu cihazdaki kilit bilgileri bozulmuş; ana parolanla aç.",
+  "quickSecretMissing": "Bu cihazdaki anahtar bulunamadı; ana parolanla aç.",
+  "quickDeviceNotSetUp": "Bu cihazda kayıtlı anahtar yok; ana parolanla aç.",
+  "setupFailedError": "Kurulum tamamlanamadı: {error}",
+  "@setupFailedError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "setupWelcomeTitle": "Müsvedde'ye hoş geldin",
+  "setupWelcomeMessage": "Bu cihazda Müsvedde'yi nasıl kullanmak istersin?",
+  "setupCreateTitle": "Yeni kasa oluştur",
+  "setupCreateText": "Müsvedde'yi ilk kez kullanıyorsan. Notların için yeni bir ana parola belirlersin.",
+  "setupJoinTitle": "Mevcut senkronizasyona katıl",
+  "setupJoinText": "Başka bir cihazda zaten kullanıyorsan. Google hesabına bağlanır, o cihazdaki ana parolanla notlarını buraya getirirsin.",
+  "setupPasswordTitle": "Ana parolanı belirle",
+  "setupPasswordMessage": "Notların bu parolayla şifrelenir. Bu cihazda açılışta sorulmaz; yeni bir cihaz bağlarken ve ayda bir hatırlatma olarak sorulur. Parolayı unutursan notlarına yalnızca bir sonraki adımda vereceğim kurtarma anahtarıyla ulaşabilirsin.",
+  "setupConfirmPasswordLabel": "Parolayı tekrar yaz",
+  "setupPasswordButton": "Parolayı belirle",
+  "setupRecoveryCopied": "Kopyalandı. Kaydettikten sonra panoyu temizlemeyi unutma.",
+  "setupRecoveryTitle": "Kurtarma anahtarın",
+  "setupRecoveryMessage": "Parolanı unutursan notlarını bu anahtarla açarsın. Bir kâğıda yaz ya da parola yöneticine kaydet. Bu anahtar bir daha gösterilmeyecek.",
+  "setupRecoverySavedCheck": "Kurtarma anahtarını güvenli bir yere kaydettim",
+  "joinGoogleNotConfigured": "Google istemci bilgileri bu sürümde tanımlı değil.",
+  "joinNoSyncFound": "Bu Google hesabında Müsvedde senkronizasyonu bulunamadı. Önce diğer cihazda Senkronizasyon penceresinden Google hesabını bağla ve bir kez eşitle; ya da burada yeni bir kasa oluştur.",
+  "joinSignInTimeout": "Giriş 5 dakika içinde tamamlanmadı. Tekrar dene.",
+  "joinConnectFailed": "Google hesabına bağlanılamadı: {error}",
+  "@joinConnectFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "joinWrongPassword": "Parola yanlış. Diğer cihazda kullandığın ana parolayı gir.",
+  "joinFailed": "Katılım tamamlanamadı: {error}",
+  "@joinFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "joinConnectedMessage": "Google hesabı bağlandı ve senkronizasyon bulundu. Şimdi diğer cihazda kullandığın ana parolayı gir.",
+  "joinIntroMessage": "Başka bir cihazda kullandığın Müsvedde'nin notlarını bu cihaza getirir. Önce o cihazda bağladığın Google hesabıyla giriş yap.",
+  "joinConnectButton": "Google hesabına bağlan",
+  "joinBrowserOpened": "Tarayıcıda Google giriş sayfası açıldı. Sayfa açılmadıysa bağlantıyı kopyalayıp tarayıcına yapıştır.",
+  "joinCopyLinkButton": "Giriş bağlantısını kopyala",
+  "joinButton": "Katıl",
+  "securityTitle": "Kilit ve güvenlik",
+  "securityLockSection": "Açılışta kilit",
+  "securityLockIntro": "Ana parola bu cihazda açılışta sorulmaz; unutmaman için ayda bir kez sorulur. Yeni bir cihaz bağlarken de gerekir.",
+  "securityModeNone": "Kilit yok",
+  "securityModeNoneHint": "Uygulama doğrudan açılır. Bu cihazdaki kullanıcı hesabına ya da kilidi açık telefona erişen herkes notlarını görebilir. Drive'daki veriler ve yedekler yine şifrelidir.",
+  "securityModePin": "PIN ya da parmak izi",
+  "securityModePinHint": "Açılışta PIN sorulur. PIN yalnızca bu cihazda geçerlidir; {max} yanlış denemede kapanır ve ana parola gerekir.",
+  "@securityModePinHint": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "securityPinMissing": "PIN kapatıldı (çok fazla yanlış deneme ya da cihaz anahtarı silindi). Uygulama şimdilik ana parolayla açılıyor; yeniden PIN belirle ya da kilidi kapat.",
+  "securitySetPin": "PIN belirle",
+  "securityChangePin": "PIN'i değiştir",
+  "securityToNoneTitle": "Kilit kapatılsın mı?",
+  "securityToNoneMessage": "Uygulama bundan sonra parola ya da PIN sormadan açılır.",
+  "securityToNoneConfirm": "Kilidi kapat",
+  "securityBiometricHint": "Parmak izi, PIN'den daha kolay ama güvenliği telefonun kilidine dayanır.",
+  "securityBiometricReason": "Parmak iziyle açmayı etkinleştir",
+  "securityAutoLockSection": "Otomatik kilitleme",
+  "securityAutoLockHint": "Uygulama arka plana geçtikten (telefonda başka uygulamaya geçince, bilgisayarda simge durumuna küçültünce) ne kadar sonra kilitlensin?",
+  "securityAutoLockNow": "Hemen",
+  "securityAutoLockNever": "Hiçbir zaman",
+  "securityAutoLockHour": "1 saat sonra",
+  "securityAutoLockMinutes": "{count, plural, other{{count} dakika sonra}}",
+  "@securityAutoLockMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityPinInvalid": "PIN {min}-{max} rakamdan oluşmalı.",
+  "@securityPinInvalid": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "securityPinMismatch": "PIN'ler aynı değil.",
+  "securityPinTooEasy": "Bu PIN tahmin edilmesi çok kolay; başka bir PIN seç.",
+  "securityPinLabel": "PIN ({min}-{max} rakam)",
+  "@securityPinLabel": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "securityPinConfirmLabel": "PIN'i tekrar yaz",
+  "securityPinWithBiometric": "Parmak iziyle de açılsın",
+  "commonOk": "Tamam",
+  "commonLoading": "Yükleniyor…",
+  "countNotes": "{count, plural, other{{count} not}}",
+  "@countNotes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countTags": "{count, plural, other{{count} etiket}}",
+  "@countTags": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countNewTags": "{count, plural, other{{count} yeni etiket}}",
+  "@countNewTags": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countFolders": "{count, plural, other{{count} klasör}}",
+  "@countFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importTitle": "İçe aktar",
+  "importStandardNotesSubtitle": "Şifresiz (\"Decrypted\") yedek: .zip ya da .txt",
+  "importTextFilesTitle": "Metin ve Markdown dosyaları",
+  "importTextFilesSubtitle": ".md, .markdown ya da .txt; bir ya da birden çok dosya",
+  "importFolderTitle": "Markdown klasörü",
+  "importFolderSubtitle": "Alt klasörler, klasör ağacı olarak aktarılır",
+  "importComingSoon": "Yakında",
+  "importKeepSubtitle": "Google Takeout: .zip ya da Keep klasöründeki .json dosyaları",
+  "importSnFileType": "Standard Notes yedeği",
+  "importTextFileType": "Metin ve Markdown",
+  "importReadingBackup": "Yedek okunuyor…",
+  "importReadingKeep": "Keep notları okunuyor…",
+  "importReadingFiles": "Dosyalar okunuyor…",
+  "importReadingFolder": "Klasör okunuyor…",
+  "importChooseFolder": "Bu klasörü seç",
+  "importFailedTitle": "İçe aktarılamadı",
+  "importZipUnreadable": "ZIP dosyası okunamadı: {error}",
+  "@importZipUnreadable": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "importSnZipMissingBackup": "ZIP içinde Standard Notes yedek dosyası bulunamadı.",
+  "importSnNotBackup": "Dosya bir Standard Notes yedeği gibi görünmüyor.",
+  "importSnEncrypted": "Bu yedek şifreli. Standard Notes'ta yedeği \"Decrypted\" seçeneğiyle yeniden dışa aktar.",
+  "importKeepNotFound": "Seçimde Google Keep notu bulunamadı. Google Takeout'ta \"Keep\"i seçip dışa aktardığın .zip dosyasını ya da içindeki Keep klasöründeki .json dosyalarını seç.",
+  "importSnReviewTitle": "Standard Notes'tan içe aktar",
+  "importKeepReviewTitle": "Google Keep'ten içe aktar",
+  "importFilesReviewTitle": "Dosyalardan içe aktar",
+  "importFolderReviewTitle": "Klasörden içe aktar",
+  "importBackupSummary": "Yedekte {notes} ve {tags} var.",
+  "@importBackupSummary": {
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      },
+      "tags": {
+        "type": "String"
+      }
+    }
+  },
+  "importSelectionSummary": "Seçimde {notes} var.",
+  "@importSelectionSummary": {
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
+  },
+  "importSelectionSummaryTags": "Seçimde {notes} ve {tags} var.",
+  "@importSelectionSummaryTags": {
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      },
+      "tags": {
+        "type": "String"
+      }
+    }
+  },
+  "importAllPresentBackup": "{count, plural, other{Yedekteki {count} notun hepsi zaten Müsvedde'de bulunuyor.}}",
+  "@importAllPresentBackup": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importAllPresentSelection": "{count, plural, other{Seçilen {count} notun hepsi zaten Müsvedde'de bulunuyor.}}",
+  "@importAllPresentSelection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importSnPlacement": "Notlar \"{folder}\" klasörüne konacak; sonra istediğin klasörlere taşıyabilirsin. Aynı adlı mevcut etiketlerle birleştirilir.",
+  "@importSnPlacement": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "importKeepPlacement": "Notlar kısa not olarak \"{folder}\" klasörüne konacak; sonra istediğin klasörlere taşıyabilirsin. Keep etiketleri aynı adlı mevcut etiketlerle birleştirilir.",
+  "@importKeepPlacement": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "importFilesPlacement": "Notlar \"{folder}\" klasörüne konacak; sonra istediğin klasörlere taşıyabilirsin.",
+  "@importFilesPlacement": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "importFolderPlacement": "Notlar kökte açılacak \"{folder}\" klasörüne, alt klasör yapısı korunarak konacak.",
+  "@importFolderPlacement": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "importFrontMatterTags": "Ön bilgideki etiketler aynı adlı mevcut etiketlerle birleştirilir.",
+  "importSnTrashed": "{count, plural, other{Standard Notes'un çöp kutusundaki {count} not aktarılmayacak.}}",
+  "@importSnTrashed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importKeepTrashed": "{count, plural, other{Keep'in çöp kutusundaki {count} not aktarılmayacak.}}",
+  "@importKeepTrashed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importKeepAttachments": "{count, plural, other{{count} notun resim ya da ses ekleri alınmayacak; yalnızca metinleri aktarılacak.}}",
+  "@importKeepAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importKeepEmpty": "{count, plural, other{Metni olmayan {count} not (yalnızca ek içeren) atlandı.}}",
+  "@importKeepEmpty": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importKeepDuplicates": "{count, plural, other{{count} not seçimde birden fazla kez bulunduğu için bir kez alınacak.}}",
+  "@importKeepDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importUnreadableFiles": "{count, plural, other{{count} dosya okunamadığı için atlandı.}}",
+  "@importUnreadableFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importTextDuplicates": "{count, plural, other{Birebir aynı içerikli {count} dosya yalnızca bir kez alınacak.}}",
+  "@importTextDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importTextUnsupported": "{count, plural, other{{count} dosya desteklenmeyen türde olduğu için atlandı.}}",
+  "@importTextUnsupported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importTextTooLarge": "{count, plural, other{5 MB'tan büyük {count} dosya atlandı.}}",
+  "@importTextTooLarge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importTextUnreadable": "{count, plural, other{{count} dosya metin olarak okunamadığı için atlandı.}}",
+  "@importTextUnreadable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importNothingTitle": "İçe aktarılacak not yok",
+  "importNothingMessage": "Seçimde içe aktarılabilecek bir dosya bulunamadı.",
+  "importNothingNewTitle": "Eklenecek bir şey yok",
+  "importWillAdd": "Eklenecek: {items}.",
+  "@importWillAdd": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "importAlreadyImported": "{count, plural, other{{count} not zaten içe aktarılmış; tekrar eklenmeyecek.}}",
+  "@importAlreadyImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importButton": "İçe aktar",
+  "importProgress": "İçe aktarılıyor…",
+  "importDone": "{notes} ve {tags} içe aktarıldı.",
+  "@importDone": {
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      },
+      "tags": {
+        "type": "String"
+      }
+    }
+  },
+  "importFilesFolderName": "İçe aktarılan dosyalar",
+  "importFolderFallbackName": "Klasör",
+  "backupTitle": "Yedekleme",
+  "backupUseFolder": "Bu klasörü kullan",
+  "backupDriveConnectFailed": "Google Drive'a bağlanılamadı.",
+  "backupFailed": "Yedek alınamadı.",
+  "backupDoneDrive": "Yedek Google Drive'a (uygulama klasörü) alındı ve doğrulandı.",
+  "backupDone": "Yedek alındı ve doğrulandı.",
+  "backupDoneFile": "Yedek alındı ve doğrulandı: {file}",
+  "@backupDoneFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "backupPlaceDrive": "Google Drive (uygulama klasörü)",
+  "backupConnected": "Bağlı",
+  "backupAccount": "Hesap: {email}",
+  "@backupAccount": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "backupCheckingGoogle": "Google bağlantısı denetleniyor…",
+  "backupNotConnected": "Henüz bağlı değil. Yedeklerken Google hesabını seçmen istenecek.",
+  "backupConnectButton": "Bağlan",
+  "backupPlaceLocal": "Bu bilgisayarda",
+  "backupChangeFolder": "Klasörü değiştir",
+  "backupOpenFolder": "Klasörü aç",
+  "backupDestination": "Yedeğin alınacağı yer",
+  "backupRunning": "Yedek alınıyor…",
+  "backupNowButton": "Şimdi yedekle",
+  "backupPasswordFirstHint": "İlk yedekte bir yedek parolası belirlemen istenecek.",
+  "backupNo7zip": "7-Zip bulunamadı. Yedek almak ve yedekleri açmak için 7-zip.org adresinden 7-Zip'i kur.",
+  "backupSearchAgain": "Yeniden ara",
+  "backupInfoDrive": "Notlar AES-256 ile şifreli bir ZIP arşivi olarak Drive'ın uygulamaya özel klasörüne kaydedilir. Bu klasör Drive'da görünmez; yedekleri buradan ya da bilgisayardaki Müsvedde'den geri yükleyebilirsin. İçinde notlar Markdown dosyaları olarak, klasör yapınla birlikte durur.",
+  "backupInfoLocal": "Notlar şifreli bir 7-Zip arşivi olarak kaydedilir. Arşivi uygulama olmadan da 7-Zip ve yedek parolanla açabilirsin; içinde notlar Markdown dosyaları olarak, klasör yapınla birlikte durur.",
+  "backupPasswordSection": "Yedek parolası",
+  "backupPasswordSetInfo": "Belirlendi. Değiştirirsen yeni parola yalnızca bundan sonraki yedeklerde geçerli olur; eski yedekler eski parolayla açılır.",
+  "backupPasswordUnsetPhone": "Henüz belirlenmedi. Bilgisayardaki Müsvedde'de kullandığın yedek parolasını girersen iki cihazın yedekleri aynı parolayla açılır.",
+  "backupPasswordUnsetLocal": "Henüz belirlenmedi. Arşivleri 7-Zip ile açarken bu parolayı gireceksin.",
+  "backupChangePassword": "Parolayı değiştir",
+  "backupSetPassword": "Parola belirle",
+  "backupAutoTitle": "Otomatik yedekle",
+  "backupAutoHint": "Değişiklikten 2 dakika sonra (PIN kilidi açıksa kilitlerken de). Son 24 saatin tüm yedekleri ve 30 güne kadar her günün son yedeği saklanır; daha eskiler silinir.",
+  "backupRestoreSection": "Geri yükleme",
+  "backupRestoreHint": "Bir yedekteki notlardan uygulamada bulunmayanları geri getirir. Mevcut notların üzerine yazılmaz.",
+  "backupRestoreDrive": "Drive'daki yedekten…",
+  "backupRestoreFile": "Dosyadan…",
+  "backupRestoreBackup": "Yedekten geri yükle…",
+  "backupLast": "Son yedek: {when}",
+  "@backupLast": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "backupLocation": "Konum: {place}",
+  "@backupLocation": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "backupNone": "Henüz yedek alınmadı.",
+  "backupChangePasswordTitle": "Yedek parolasını değiştir",
+  "backupPasswordWarning": "Bu parolayı unutursan yedekleri açamazsın. Ana parolandan farklı bir parola seçmen önerilir.",
+  "backup7zOnPhone": "Bu bir .7z yedeği (masaüstünde alınmış). Telefonda yalnızca .zip yedekleri açılır.",
+  "backup7zipMissingRestore": "7-Zip bulunamadı. Yedeği açmak için 7-zip.org adresinden kur.",
+  "backupWrongPasswordOrCorrupt": "Yedek açılamadı. Parola yanlış ya da dosya bozuk olabilir.",
+  "backupDriveNotConnected": "Google Drive bağlı değil.",
+  "backup7zipMissingBackup": "7-Zip bulunamadı. 7-zip.org adresinden kurduktan sonra tekrar dene.",
+  "backupNoPassword": "Yedek parolası belirlenmemiş.",
+  "backupDriveNotConnectedHint": "Google Drive bağlı değil. Önce senkronizasyon ayarlarından bağlan.",
+  "backupFailedWith": "Yedek alınamadı: {error}",
+  "@backupFailedWith": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreFileType": "Müsvedde yedekleri",
+  "restoreChoose": "Seç",
+  "restoreLoadingDrive": "Drive'daki yedekler alınıyor…",
+  "restoreListFailed": "Yedekler alınamadı",
+  "restoreNoBackupsTitle": "Yedek yok",
+  "restoreNoBackupsMessage": "Drive'da henüz bir yedek bulunmuyor.",
+  "restoreDriveTitle": "Drive'daki yedekler",
+  "restoreOpening": "Yedek açılıyor…",
+  "restoreOpenFailed": "Yedek açılamadı",
+  "restoreWrongPassword": "Bu parola yedeği açmadı.",
+  "restoreInvalid": "Geçersiz yedek",
+  "restoreTitle": "Yedekten geri yükle",
+  "restoreDate": "Yedek tarihi: {date}",
+  "@restoreDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreContains": "Yedekte {notes}, {folders}, {tags} var.",
+  "@restoreContains": {
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      },
+      "folders": {
+        "type": "String"
+      },
+      "tags": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreWillAdd": "Eklenecek: {notes}, {folders}, {tags}.",
+  "@restoreWillAdd": {
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      },
+      "folders": {
+        "type": "String"
+      },
+      "tags": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreSkipped": "{count, plural, other{Uygulamada zaten bulunan {count} not olduğu gibi kalacak; hiçbir notun üzerine yazılmaz. Çöp kutusundaki notlar da \"bulunan\" sayılır; onları çöp kutusundan geri alabilirsin.}}",
+  "@restoreSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreProgress": "Geri yükleniyor…",
+  "restoreDone": "{notes}, {folders} ve {tags} geri yüklendi.",
+  "@restoreDone": {
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      },
+      "folders": {
+        "type": "String"
+      },
+      "tags": {
+        "type": "String"
+      }
+    }
+  },
+  "restorePasswordPrompt": "Kayıtlı yedek parolası bu dosyayı açmadı. Yedek, parolayı değiştirmeden önce alınmış olabilir. Bu yedeğin parolasını gir.",
+  "restoreOpenButton": "Aç",
+  "syncTitle": "Senkronizasyon",
+  "syncPushed": "{count, plural, other{{count} değişiklik gönderildi}}",
+  "@syncPushed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncPulled": "{count, plural, other{{count} değişiklik alındı}}",
+  "@syncPulled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncConflicts": "{count, plural, other{{count} çakışan kopya oluşturuldu}}",
+  "@syncConflicts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncUpToDate": "Her şey güncel.",
+  "syncDisconnectTitle": "Bağlantı kaldırılsın mı?",
+  "syncDisconnectMessage": "Müsvedde'nin Google hesabına erişim izni geri alınır. Drive'daki şifreli senkronizasyon dosyaları silinmez; tekrar bağlandığında kaldığın yerden devam edilir.",
+  "syncDisconnectButton": "Bağlantıyı kaldır",
+  "syncIntro": "Notların cihazlar arasında Google Drive üzerinden eşitlenir. Drive'a gönderilen her şey bu cihazda önceden şifrelenir; Google içeriği okuyamaz. Uygulama, Drive'ında yalnızca kendine ait gizli bir klasörü görür.",
+  "syncConnectedAs": "Bağlı: {email}",
+  "@syncConnectedAs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNotConnected": "Google hesabı bağlı değil.",
+  "syncBrowserOpened": "Tarayıcıda Google giriş sayfası açıldı. Girişi orada tamamla. Sayfa açılmadıysa bağlantıyı kopyalayıp tarayıcına yapıştır.",
+  "syncSection": "Eşitleme",
+  "syncRunning": "Eşitleniyor…",
+  "syncNever": "Henüz eşitlenmedi.",
+  "syncLast": "Son eşitleme: {date}. {report}",
+  "@syncLast": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "report": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAutoTitle": "Otomatik eşitle",
+  "syncAutoHint": "Uygulama açılırken ve dakikada bir; PIN kilidi açıksa kilitlerken de.",
+  "syncNowButton": "Şimdi eşitle",
+  "syncTestButton": "Bağlantıyı test et",
+  "syncConnectButton": "Google hesabını bağla",
+  "syncFailed": "Eşitleme yapılamadı: {error}",
+  "@syncFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncVaultMismatch": "Drive'daki senkronizasyon başka bir kasaya ait. Bu cihaz, senkronizasyona katılmadan ayrıca kurulmuş. Hiçbir veri gönderilmedi.",
+  "syncBadSegment": "Senkronizasyon paketi açılamadı ({segment}): bozuk ya da başka bir kasaya ait.",
+  "@syncBadSegment": {
+    "placeholders": {
+      "segment": {
+        "type": "String"
+      }
+    }
+  },
+  "syncMisplacedSegment": "Senkronizasyon paketi beklenen yerde değil ({segment}).",
+  "@syncMisplacedSegment": {
+    "placeholders": {
+      "segment": {
+        "type": "String"
+      }
+    }
+  },
+  "googleSessionLoadFailed": "Kayıtlı Google oturumu açılamadı: {error}",
+  "@googleSessionLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "googleTestOk": "Bağlantı çalışıyor: yazma, okuma ve silme {ms} ms sürdü. Uygulama klasöründe şu an {count} dosya var.",
+  "@googleTestOk": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "googleTestFailed": "Drive testi başarısız: {error}",
+  "@googleTestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "googleDetail": " Ayrıntı: {detail}",
+  "@googleDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "googleSignInCanceled": "Google girişi iptal edildi.{detail}",
+  "@googleSignInCanceled": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "googleSignInFailed": "Google girişi tamamlanamadı ({code}).{detail}",
+  "@googleSignInFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "googleApiError": "Google yanıtı {status}: {message}",
+  "@googleApiError": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "googleAccessDenied": "Erişim reddedildi ({message}).",
+  "@googleAccessDenied": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "googleConsentIncomplete": "Google girişi tamamlanmadı ({message}).",
+  "@googleConsentIncomplete": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "googleRefreshFailed": "Google oturumu yenilenemedi; bağlantıyı kaldırıp yeniden bağlan ({message}).",
+  "@googleRefreshFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "networkProxyHost": "Proxy sunucusunun adı çözümlenemedi.",
+  "networkHostUnresolved": "Sunucu adı çözümlenemedi.",
+  "networkConnectFailed": "Bağlantı kurulamadı.",
+  "networkNotFound": "Sunucu dosyayı bulamadı ya da erişimi reddetti.",
+  "networkTimeout": "Zaman aşımı.",
+  "networkTls": "Güvenli bağlantı kurulamadı.",
+  "networkInterrupted": "Bağlantı yarıda kesildi.",
+  "networkCert": "Sunucu sertifikası doğrulanamadı.",
+  "networkCurlCode": "İndirme başarısız (curl kodu {code}).",
+  "@networkCurlCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "networkCertInspection": "Sunucu sertifikası doğrulanamadı. Kurum ağındaki SSL denetimi buna yol açıyor olabilir. ({error})",
+  "@networkCertInspection": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "networkProxyAuth": "Proxy kimlik doğrulaması istiyor (HTTP 407).",
+  "networkUnexpected": "Sunucu beklenmeyen yanıt verdi ({message}).",
+  "@networkUnexpected": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "networkSocket": "Bağlantı kurulamadı. Proxy ayarı okunamamış ya da adrese erişim engelli olabilir. ({detail})",
+  "@networkSocket": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "networkSlow": "Zaman aşımı; bağlantı çok yavaş ya da engelli.",
+  "networkBadVersionInfo": "Sürüm bilgisi okunamadı ({message}).",
+  "@networkBadVersionInfo": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "proxyManual": "Proxy (elle ayarlı): {value}",
+  "@proxyManual": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "proxyPac": "Windows otomatik proxy betiği (PAC) kullanıyor: {url}. Uygulama bu betiği okuyamıyor; doğrudan bağlanmaya çalışıyor.",
+  "@proxyPac": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "proxyNone": "Proxy kullanılmıyor (doğrudan bağlantı)",
+  "proxyUsing": "Proxy: {value}",
+  "@proxyUsing": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "updatePhoneInfo": "Telefonda güncellemeler Google Play üzerinden otomatik olarak gelir.",
+  "updateUnsupported": "Güncelleme denetimi bu platformda henüz yok.",
+  "updateChecking": "Denetleniyor…",
+  "updateDownloading": "İndiriliyor… %{percent}",
+  "@updateDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "updateInstallInfo": "Kurulum başlamadan önce notların kaydedilir, yedek alınır ve uygulama kapatılır. Kurulum bitince Müsvedde yeniden açılır.",
+  "updateUpToDate": "En güncel sürümü kullanıyorsun.",
+  "updateDevBuild": "Geliştirme sürümü",
+  "updateVersion": "Sürüm {version}",
+  "@updateVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutDescription": "Şifreli, kişisel not uygulaması. Notların yalnızca senin cihazlarında ve senin anahtarınla açılır.",
+  "proxyMenuButton": "Proxy ayarı…",
+  "proxyTitle": "Proxy ayarı",
+  "proxyHint": "Uygulama Windows'un proxy ayarını otomatik bulamıyorsa adresi buraya yaz. Boş bırakırsan otomatik algılanır.",
+  "proxyLabel": "Proxy sunucusu",
+  "proxySaveAndCheck": "Kaydet ve denetle",
+  "updateCheckButton": "Güncellemeleri denetle",
+  "updateInstallButton": "İndir ve kur",
+  "updateKeyMissing": "Güncelleme anahtarı henüz tanımlanmadı.",
+  "updateInfoFailed": "Güncelleme bilgisi alınamadı: {error}",
+  "@updateInfoFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "updateSignatureInvalid": "Güncelleme bilgisinin imzası doğrulanamadı; güncelleme yapılmadı.",
+  "updateWrongRepo": "Güncelleme adresi beklenen depoya ait değil.",
+  "updateSizeMismatch": "İndirilen dosyanın boyutu beklenenden farklı; silindi.",
+  "updateHashMismatch": "İndirilen dosya doğrulanamadı (özet uyuşmuyor); silindi.",
+  "updateDownloadFailed": "Güncelleme indirilemedi: {error}",
+  "@updateDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
+}

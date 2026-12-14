@@ -50,6 +50,8 @@ class HomeScreen extends ConsumerWidget {
     // Günde en fazla bir kez, sessizce güncelleme denetimi.
     ref.watch(startupUpdateCheckProvider);
 
+    final lockEnabled = ref.watch(lockEnabledProvider);
+
     return AutoLockScope(
       child: CallbackShortcuts(
       bindings: {
@@ -60,8 +62,10 @@ class HomeScreen extends ConsumerWidget {
             createNoteInView(context, ref, kind: NoteKind.snippet),
         const SingleActivator(LogicalKeyboardKey.keyF, control: true): () =>
             _focusSearch(ref),
-        const SingleActivator(LogicalKeyboardKey.keyL, control: true): () =>
-            lockApp(ref),
+        // Kilitsiz modda kilit yok: Ctrl+L bir şey yapmaz.
+        if (lockEnabled)
+          const SingleActivator(LogicalKeyboardKey.keyL, control: true): () =>
+              lockApp(ref),
       },
       child: Focus(
         autofocus: true,

@@ -12,6 +12,7 @@ import 'package:googleapis_auth/auth_io.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app/l10n.dart';
 import '../app/session.dart';
 import '../core/crypto/blob_cipher.dart';
 import '../core/crypto/subkeys.dart';
@@ -35,13 +36,16 @@ class GoogleAccount extends ChangeNotifier {
 
   final NotesRepository _repo;
   final Future<Uint8List> Function(String purpose) _subkey;
+  final AppLocalizations Function() _l10n;
   final _base = TransportClient();
 
   GoogleAccount({
     required NotesRepository repo,
     required Future<Uint8List> Function(String purpose) subkey,
+    AppLocalizations Function()? l10n,
   })  : _repo = repo,
-        _subkey = subkey;
+        _subkey = subkey,
+        _l10n = l10n ?? (() => lookupAppLocalizations(fallbackLocale));
 
   bool loaded = false;
   bool busy = false;
@@ -81,7 +85,7 @@ class GoogleAccount extends ChangeNotifier {
         }
       }
     } catch (e) {
-      error = 'Kayıtlı Google oturumu açılamadı: $e';
+      error = _l10n().googleSessionLoadFailed('$e');
     }
     loaded = true;
     _notify();
@@ -100,7 +104,7 @@ class GoogleAccount extends ChangeNotifier {
 
   Future<void> connect() async {
     if (!googleConfigured) {
-      error = 'Google istemci bilgileri tanımlanmadı (lib/sync/google_config.dart).';
+      error = _l10n().joinGoogleNotConfigured;
       _notify();
       return;
     }
@@ -126,9 +130,9 @@ class GoogleAccount extends ChangeNotifier {
         await _loadEmail();
       }
     } on TimeoutException {
-      error = 'Giriş 5 dakika içinde tamamlanmadı. Tekrar dene.';
+      error = _l10n().joinSignInTimeout;
     } catch (e) {
-      error = 'Google hesabına bağlanılamadı: ${_describe(e)}';
+      error = _l10n().joinConnectFailed(_describe(e));
     } finally {
       pendingAuthUrl = null;
       busy = false;
@@ -216,11 +220,10 @@ class GoogleAccount extends ChangeNotifier {
         throw StateError('Okunan içerik yazılanla aynı değil.');
       }
       if (email == null) await _loadEmail();
-      testResult = 'Bağlantı çalışıyor: yazma, okuma ve silme '
-          '${sw.elapsedMilliseconds} ms sürdü. Uygulama klasöründe şu an '
-          '${list.files?.length ?? 0} dosya var.';
+      testResult = _l10n()
+          .googleTestOk(sw.elapsedMilliseconds, list.files?.length ?? 0);
     } catch (e) {
-      error = 'Drive testi başarısız: ${_describe(e)}';
+      error = _l10n().googleTestFailed(_describe(e));
     } finally {
       busy = false;
       _notify();
@@ -241,7 +244,7 @@ class GoogleAccount extends ChangeNotifier {
         jsonDecode(utf8.decode(clear)) as Map<String, dynamic>);
   }
 
-  String _describe(Object e) => describeGoogleError(e);
+  String _describe(Object e) => describeGoogleError(e, _l10n());
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -325,41 +328,50 @@ Future<Uint8List?> fetchRemoteKeyring(http.Client client) async {
   return file == null ? null : store.read(file.id);
 }
 
-/// Google ve ağ hatalarını anlaşılır bir dile çevirir.
-String describeGoogleError(Object e) {
+/// Google ve ağ hatalarını anlaşılır bir dile çevirir. [l10n] verilmezse
+/// Türkçe.
+String describeGoogleError(Object e, [AppLocalizations? l10n]) {
+  final l = l10n ?? lookupAppLocalizations(fallbackLocale);
   if (e is GoogleSignInException) {
     // Android, yapılandırma hatalarında da (paket adı, SHA-1, web istemci
     // kimliği) "canceled" dönebiliyor; asıl sebep açıklamada yazar.
-    final detail = e.description == null ? '' : ' Ayrıntı: ${e.description}';
+    final detail = e.description == null ? '' : l.googleDetail(e.description!);
     if (e.code == GoogleSignInExceptionCode.canceled) {
-      return 'Google girişi iptal edildi.$detail';
+      return l.googleSignInCanceled(detail);
     }
-    return 'Google girişi tamamlanamadı (${e.code.name}).$detail';
+    return l.googleSignInFailed(e.code.name, detail);
   }
   if (e is drive.DetailedApiRequestError) {
-    return 'Google yanıtı ${e.status}: ${e.message ?? ''}';
+    return l.googleApiError('${e.status}', e.message ?? '');
   }
-  if (e is AccessDeniedException) return 'Erişim reddedildi (${e.message}).';
-  if (e is UserConsentException) return 'Google girişi tamamlanmadı (${e.message}).';
+  if (e is AccessDeniedException) return l.googleAccessDenied(e.message);
+  if (e is UserConsentException) return l.googleConsentIncomplete(e.message);
   if (e is ServerRequestFailedException) {
-    return 'Google oturumu yenilenemedi; bağlantıyı kaldırıp yeniden bağlan '
-        '(${e.message}).';
+    return l.googleRefreshFailed(e.message);
   }
-  return describeNetworkError(e);
+  return describeNetworkError(e, l);
 }
 
+/// Girişten sonra tarayıcıda görünen sayfa. Uygulamanın dili buraya
+/// ulaşmadığı için iki dillidir.
 const _successPage = '''<!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><title>Müsvedde</title></head>
+<html><head><meta charset="utf-8"><title>Müsvedde</title></head>
 <body style="font-family:Segoe UI,sans-serif;padding:48px;color:#1D2733">
 <h2>Müsvedde Google hesabına bağlandı</h2>
 <p>Bu pencereyi kapatıp uygulamaya dönebilirsin.</p>
+<hr style="border:none;border-top:1px solid #ccd;margin:28px 0">
+<h2>Müsvedde is connected to your Google account</h2>
+<p>You can close this window and return to the app.</p>
 </body></html>''';
 
 /// Kasa açık olduğu sürece geçerli Google bağlantısı.
 final googleAccountProvider = Provider.autoDispose<GoogleAccount>((ref) {
   final repo = ref.watch(repositoryProvider);
   final vault = ref.read(vaultProvider);
-  final account = GoogleAccount(repo: repo, subkey: vault.subkey);
+  final account = GoogleAccount(
+      repo: repo,
+      subkey: vault.subkey,
+      l10n: () => ref.read(appL10nProvider));
   account.start();
   ref.onDispose(account.dispose);
   return account;

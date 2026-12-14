@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/l10n.dart';
 import '../common/dialogs.dart';
 import 'markdown_controller.dart';
 
@@ -26,6 +27,7 @@ class FormatToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     Widget btn(IconData icon, String tooltip, VoidCallback action) => IconButton(
           tooltip: tooltip,
@@ -44,7 +46,7 @@ class FormatToolbar extends StatelessWidget {
     Future<void> pickColor({required bool highlight}) async {
       final choice = await showColorPicker(
         context,
-        title: highlight ? 'Vurgu rengi' : 'Yazı rengi',
+        title: highlight ? l10n.formatHighlightTooltip : l10n.formatTextColorTooltip,
       );
       final key = choice?.key;
       if (key == null) {
@@ -59,39 +61,43 @@ class FormatToolbar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         child: Row(children: [
           PopupMenuButton<int>(
-            tooltip: 'Başlık',
+            tooltip: l10n.formatHeadingTooltip,
             icon: const Icon(Icons.title, size: 20),
             onSelected: (level) => _run(() => controller.toggleHeading(level)),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 1, child: Text('Başlık 1   (Ctrl+1)')),
-              PopupMenuItem(value: 2, child: Text('Başlık 2   (Ctrl+2)')),
-              PopupMenuItem(value: 3, child: Text('Başlık 3   (Ctrl+3)')),
-              PopupMenuItem(value: 0, child: Text('Normal metin   (Ctrl+0)')),
+            itemBuilder: (_) => [
+              for (final level in const [1, 2, 3])
+                PopupMenuItem(
+                    value: level,
+                    child: Text(
+                        '${l10n.formatHeadingLevel(level)}   (Ctrl+$level)')),
+              PopupMenuItem(
+                  value: 0,
+                  child: Text('${l10n.formatNormalText}   (Ctrl+0)')),
             ],
           ),
-          btn(Icons.format_bold, 'Kalın (Ctrl+B)',
+          btn(Icons.format_bold, l10n.formatBoldTooltip,
               () => controller.wrapSelection('**')),
-          btn(Icons.format_italic, 'İtalik (Ctrl+I)',
+          btn(Icons.format_italic, l10n.formatItalicTooltip,
               () => controller.wrapSelection('*')),
-          btn(Icons.format_strikethrough, 'Üstü çizili',
+          btn(Icons.format_strikethrough, l10n.formatStrikeTooltip,
               () => controller.wrapSelection('~~')),
-          btn(Icons.code, 'Kod', () => controller.wrapSelection('`')),
+          btn(Icons.code, l10n.formatCodeTooltip, () => controller.wrapSelection('`')),
           gap(),
-          btn(Icons.format_list_bulleted, 'Madde listesi',
+          btn(Icons.format_list_bulleted, l10n.formatBulletListTooltip,
               () => controller.toggleList(ListKind.bullet)),
-          btn(Icons.checklist, 'Yapılacaklar (Ctrl+Enter)',
+          btn(Icons.checklist, l10n.formatTaskListTooltip,
               () => controller.toggleList(ListKind.task)),
-          btn(Icons.format_list_numbered, 'Numaralı liste',
+          btn(Icons.format_list_numbered, l10n.formatNumberedListTooltip,
               () => controller.toggleList(ListKind.ordered)),
           gap(),
           IconButton(
-            tooltip: 'Yazı rengi',
+            tooltip: l10n.formatTextColorTooltip,
             icon: const Icon(Icons.format_color_text, size: 20),
             visualDensity: VisualDensity.compact,
             onPressed: () => pickColor(highlight: false),
           ),
           IconButton(
-            tooltip: 'Vurgu rengi',
+            tooltip: l10n.formatHighlightTooltip,
             icon: const Icon(Icons.border_color_outlined, size: 20),
             visualDensity: VisualDensity.compact,
             onPressed: () => pickColor(highlight: true),

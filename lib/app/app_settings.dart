@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+
+import '../l10n/app_localizations.dart';
 import 'paths.dart';
 
 /// Kilit açılmadan önce de gereken, gizli olmayan cihaz ayarları.
@@ -49,24 +52,27 @@ class AppSettingsStore {
 
 final settingsStoreProvider = Provider((ref) => AppSettingsStore());
 
+/// Uygulama başlamadan önce okunan settings.json içeriği.
+///
+/// main() dosyayı runApp'ten önce okuyup bu sağlayıcıyı doldurur; böylece
+/// tema, dil ve panel düzeni ilk karede doğru gelir (kilit ekranı bir an
+/// yanlış dilde görünmez). Doldurulmazsa (testler) boş harita: her ayar
+/// varsayılanında başlar.
+final initialSettingsProvider =
+    Provider<Map<String, dynamic>>((ref) => const {});
+
+// ------------------------------------------------------------------- Tema
+
 final themeModeProvider =
     NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   @override
-  ThemeMode build() {
-    _load();
-    return ThemeMode.system;
-  }
-
-  Future<void> _load() async {
-    final data = await ref.read(settingsStoreProvider).load();
-    state = switch (data['theme']) {
-      'light' => ThemeMode.light,
-      'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
-    };
-  }
+  ThemeMode build() => switch (ref.read(initialSettingsProvider)['theme']) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      };
 
   void set(ThemeMode mode) {
     state = mode;
@@ -74,9 +80,107 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   }
 }
 
+// -------------------------------------------------------------------- Dil
 
-/// Uygulama arka plana geçtikten kaç dakika sonra kilitlensin.
-/// 0: hemen, -1: hiçbir zaman. Varsayılan 5 dakika.
+/// Arayüz dili tercihi.
+///
+/// settings.json'da `locale` anahtarında `system` ya da bir dil kodu
+/// (`tr`, `en`) olarak durur. Anahtar hiç yoksa kullanıcı henüz seçmemiştir:
+/// yeni kurulumda ilk ekranda dil sorulur; bu sürümden önce kurulmuş
+/// kasalarda ise Türkçe seçilmiş sayılır ([LocaleSettingNotifier.keepLegacyDefault]).
+class LocaleSetting {
+  static const system = 'system';
+
+  /// [system] ya da desteklenen bir dil kodu.
+  final String code;
+
+  /// Kullanıcı bir seçim yaptı ve kaydedildi mi.
+  final bool chosen;
+
+  const LocaleSetting(this.code, {required this.chosen});
+
+  /// MaterialApp.locale için: sistem dilinde null.
+  Locale? get locale => code == system ? null : Locale(code);
+
+  static bool isSupported(String code) =>
+      code == system ||
+      AppLocalizations.supportedLocales.any((l) => l.languageCode == code);
+}
+
+final localeSettingProvider =
+    NotifierProvider<LocaleSettingNotifier, LocaleSetting>(
+        LocaleSettingNotifier.new);
+
+class LocaleSettingNotifier extends Notifier<LocaleSetting> {
+  @override
+  LocaleSetting build() {
+    final v = ref.read(initialSettingsProvider)['locale'];
+    if (v is! String) {
+      return const LocaleSetting(LocaleSetting.system, chosen: false);
+    }
+    // Kaldırılmış bir dil kayıtlıysa sistem diline dönülür.
+    return LocaleSetting(
+        LocaleSetting.isSupported(v) ? v : LocaleSetting.system,
+        chosen: true);
+  }
+
+  /// Seçimi uygular ve kaydeder.
+  void set(String code) {
+    if (!LocaleSetting.isSupported(code)) return;
+    state = LocaleSetting(code, chosen: true);
+    ref.read(settingsStoreProvider).update('locale', code);
+  }
+
+  /// İlk açılış ekranında önizleme: arayüz hemen o dile geçer ama
+  /// kaydedilmez, "Devam" basılana kadar seçilmiş sayılmaz.
+  void preview(String code) {
+    if (!LocaleSetting.isSupported(code)) return;
+    state = LocaleSetting(code, chosen: false);
+  }
+
+  /// Dil seçimi gelmeden önce kurulmuş kasalar Türkçede kalır: sistem dili
+  /// İngilizce olan bir bilgisayarda güncellemeden sonra arayüz
+  /// kendiliğinden değişmesin.
+  void keepLegacyDefault() {
+    if (!state.chosen) set('tr');
+  }
+}
+
+// ------------------------------------------------------------- Kilit türü
+
+/// Uygulama açılırken ne sorulsun.
+///
+/// [none]: hiçbir şey; veri anahtarı cihazın güvenli deposuna bağlı olarak
+/// saklanır (varsayılan). [pin]: PIN ya da parmak izi; kilit düğmesi ve
+/// otomatik kilit yalnızca bu modda vardır. İki modda da ana parola ayda
+/// bir sorulur.
+enum LockMode { none, pin }
+
+/// settings.json'da `lockMode`. Kayıt yoksa null: bu sürümden önceki bir
+/// kurulumdur; ilk kilit açılışında kurulu PIN'e göre karar verilir
+/// (session.dart).
+final lockModeProvider =
+    NotifierProvider<LockModeNotifier, LockMode?>(LockModeNotifier.new);
+
+class LockModeNotifier extends Notifier<LockMode?> {
+  @override
+  LockMode? build() =>
+      LockMode.values.asNameMap()[ref.read(initialSettingsProvider)['lockMode']];
+
+  void set(LockMode mode) {
+    state = mode;
+    ref.read(settingsStoreProvider).update('lockMode', mode.name);
+  }
+}
+
+/// Kilit düğmesi, Ctrl+L ve otomatik kilit yalnızca PIN modunda çalışır.
+final lockEnabledProvider =
+    Provider<bool>((ref) => ref.watch(lockModeProvider) == LockMode.pin);
+
+// -------------------------------------------------------------- Otomatik kilit
+
+/// Uygulama arka plana geçtikten kaç dakika sonra kilitlensin (yalnızca PIN
+/// modunda). 0: hemen, -1: hiçbir zaman. Varsayılan 5 dakika.
 final autoLockProvider =
     NotifierProvider<AutoLockNotifier, int>(AutoLockNotifier.new);
 
@@ -85,13 +189,8 @@ class AutoLockNotifier extends Notifier<int> {
 
   @override
   int build() {
-    _load();
-    return 5;
-  }
-
-  Future<void> _load() async {
-    final v = (await ref.read(settingsStoreProvider).load())['autoLockMinutes'];
-    if (v is int && options.contains(v)) state = v;
+    final v = ref.read(initialSettingsProvider)['autoLockMinutes'];
+    return v is int && options.contains(v) ? v : 5;
   }
 
   void set(int minutes) {
@@ -100,18 +199,29 @@ class AutoLockNotifier extends Notifier<int> {
   }
 }
 
-
 // ------------------------------------------------------------------ Düzen
 
-/// Editördeki metin sütununun en büyük genişliği.
+/// Editördeki metin sütununun genişliği.
+///
+/// Okunaklı sabit bir sütundur. Geniş, editör alanının büyük kısmını kullanır
+/// (kenarlarda ince bir boşluk kalır), çok geniş ekranda 1400 px'te durur.
+/// Tam, editör alanının tamamını kullanır.
+///
+/// Görünen adlar ARB dosyalarındadır (pane_layout.dart: textWidthLabel).
 enum TextWidth {
-  readable('Okunaklı (760 px)', 760),
-  wide('Geniş (1000 px)', 1000),
-  full('Tam genişlik', double.infinity);
+  readable,
+  wide,
+  full;
 
-  final String label;
-  final double maxWidth;
-  const TextWidth(this.label, this.maxWidth);
+  /// [available]: editör alanının genişliği.
+  double columnWidth(double available) => switch (this) {
+        TextWidth.readable => min(760, available),
+        TextWidth.wide => min(available, max(760, min(1400, available * 0.92))),
+        TextWidth.full => available,
+      };
+
+  /// Metnin iki yanındaki iç boşluk: geniş seçeneklerde daha dar.
+  double get sidePadding => this == TextWidth.readable ? 28 : 16;
 }
 
 /// Masaüstü panel düzeni ve sol menü bölümlerinin katlanma durumu.
@@ -206,24 +316,15 @@ final layoutProvider =
     NotifierProvider<LayoutNotifier, LayoutPrefs>(LayoutNotifier.new);
 
 class LayoutNotifier extends Notifier<LayoutPrefs> {
-  /// Dosya okunmadan önce kullanıcı bir şey değiştirdiyse, geç gelen
-  /// dosya içeriği o değişikliği ezmesin.
-  bool _touched = false;
-
   @override
   LayoutPrefs build() {
-    _load();
-    return const LayoutPrefs();
-  }
-
-  Future<void> _load() async {
-    final raw = (await ref.read(settingsStoreProvider).load())['layout'];
-    if (_touched || raw is! Map) return;
-    state = LayoutPrefs.fromJson(raw.cast<String, dynamic>());
+    final raw = ref.read(initialSettingsProvider)['layout'];
+    return raw is Map
+        ? LayoutPrefs.fromJson(raw.cast<String, dynamic>())
+        : const LayoutPrefs();
   }
 
   void _set(LayoutPrefs p, {bool save = true}) {
-    _touched = true;
     state = p;
     if (save) saveNow();
   }
@@ -243,10 +344,7 @@ class LayoutNotifier extends Notifier<LayoutPrefs> {
       : state.copyWith(listVisible: !state.listVisible));
 
   /// Odak modu yalnızca bellekte tutulur; diğer ayarlara dokunmaz.
-  void toggleFocus() {
-    _touched = true;
-    state = state.copyWith(focusMode: !state.focusMode);
-  }
+  void toggleFocus() => state = state.copyWith(focusMode: !state.focusMode);
 
   /// Not listesi gizliyse görünür yapar. Değişiklik olduysa true döner.
   bool revealList() {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/l10n.dart';
 import '../../app/session.dart';
 import 'join_screen.dart';
 import 'lock_widgets.dart';
@@ -30,7 +31,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   }
 
   Future<void> _submit() async {
-    final problem = validateNewPassword(_password.text, _confirm.text);
+    final l10n = context.l10n;
+    final problem = validateNewPassword(_password.text, _confirm.text, l10n);
     if (problem != null) {
       setState(() => _error = problem);
       return;
@@ -45,32 +47,31 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
           .createVault(_password.text);
       _password.clear();
       _confirm.clear();
-      setState(() => _recoveryKey = key);
+      if (mounted) setState(() => _recoveryKey = key);
     } catch (e) {
-      setState(() => _error = 'Kurulum tamamlanamadı: $e');
+      if (mounted) setState(() => _error = l10n.setupFailedError('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Widget _choice(BuildContext context) {
+    final l10n = context.l10n;
     return LockLayout(
-      title: 'Müsvedde\'ye hoş geldin',
-      message: 'Bu cihazda Müsvedde\'yi nasıl kullanmak istersin?',
+      title: l10n.setupWelcomeTitle,
+      message: l10n.setupWelcomeMessage,
       children: [
         _ChoiceCard(
           icon: Icons.note_add_outlined,
-          title: 'Yeni kasa oluştur',
-          text: 'Müsvedde\'yi ilk kez kullanıyorsan. Notların için yeni bir '
-              'ana parola belirlersin.',
+          title: l10n.setupCreateTitle,
+          text: l10n.setupCreateText,
           onTap: () => setState(() => _mode = _Mode.create),
         ),
         const SizedBox(height: 12),
         _ChoiceCard(
           icon: Icons.cloud_download_outlined,
-          title: 'Mevcut senkronizasyona katıl',
-          text: 'Başka bir cihazda zaten kullanıyorsan. Google hesabına bağlanır, '
-              'o cihazdaki ana parolanla notlarını buraya getirirsin.',
+          title: l10n.setupJoinTitle,
+          text: l10n.setupJoinText,
           onTap: () => setState(() => _mode = _Mode.join),
         ),
       ],
@@ -92,31 +93,31 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       return JoinScreen(onBack: () => setState(() => _mode = _Mode.choose));
     }
 
+    final l10n = context.l10n;
     return LockLayout(
-      title: 'Ana parolanı belirle',
-      message: 'Notların bu parolayla şifrelenir. Parolayı unutursan '
-          'notlarına yalnızca bir sonraki adımda vereceğim kurtarma '
-          'anahtarıyla ulaşabilirsin.',
+      title: l10n.setupPasswordTitle,
+      message: l10n.setupPasswordMessage,
       children: [
         PasswordField(
           controller: _password,
-          label: 'Ana parola',
+          label: l10n.lockPasswordLabel,
           autofocus: true,
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 12),
         PasswordField(
           controller: _confirm,
-          label: 'Parolayı tekrar yaz',
+          label: l10n.setupConfirmPasswordLabel,
           errorText: _error,
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: 20),
-        BusyButton(label: 'Parolayı belirle', busy: _busy, onPressed: _submit),
+        BusyButton(
+            label: l10n.setupPasswordButton, busy: _busy, onPressed: _submit),
         const SizedBox(height: 8),
         TextButton(
           onPressed: _busy ? null : () => setState(() => _mode = _Mode.choose),
-          child: const Text('Geri dön'),
+          child: Text(l10n.commonBack),
         ),
       ],
     );
@@ -191,19 +192,18 @@ class _RecoveryKeyViewState extends State<_RecoveryKeyView> {
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: widget.recoveryKey));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('Kopyalandı. Kaydettikten sonra panoyu temizlemeyi unutma.'),
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(context.l10n.setupRecoveryCopied),
     ));
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     return LockLayout(
-      title: 'Kurtarma anahtarın',
-      message: 'Parolanı unutursan notlarını bu anahtarla açarsın. Bir kâğıda '
-          'yaz ya da parola yöneticine kaydet. Bu anahtar bir daha '
-          'gösterilmeyecek.',
+      title: l10n.setupRecoveryTitle,
+      message: l10n.setupRecoveryMessage,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
@@ -227,7 +227,7 @@ class _RecoveryKeyViewState extends State<_RecoveryKeyView> {
         OutlinedButton.icon(
           onPressed: _copy,
           icon: const Icon(Icons.copy_outlined, size: 18),
-          label: const Text('Kopyala'),
+          label: Text(l10n.commonCopy),
         ),
         const SizedBox(height: 16),
         CheckboxListTile(
@@ -235,12 +235,12 @@ class _RecoveryKeyViewState extends State<_RecoveryKeyView> {
           onChanged: (v) => setState(() => _saved = v ?? false),
           contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
-          title: const Text('Kurtarma anahtarını güvenli bir yere kaydettim'),
+          title: Text(l10n.setupRecoverySavedCheck),
         ),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _saved ? widget.onContinue : null,
-          child: const Text('Devam et'),
+          child: Text(l10n.commonContinue),
         ),
       ],
     );

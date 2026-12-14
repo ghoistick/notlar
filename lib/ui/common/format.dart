@@ -1,29 +1,35 @@
+import 'package:intl/intl.dart';
+
 import '../../core/text/search_text.dart';
 
-const _months = [
-  'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
-  'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
-];
+/// [locale] verilmezse uygulamanın seçili dili (main.dart Intl.defaultLocale'ı
+/// ayarlar); o da yoksa Türkçe.
+String _loc(String? locale) => locale ?? Intl.defaultLocale ?? 'tr';
 
-String _two(int v) => v.toString().padLeft(2, '0');
-
-/// Listede kısa tarih: bugün "14:32", bu yıl "15 Eki", daha eski "15.10.2025".
-String formatShortDate(int millis, {DateTime? now}) {
+/// Listede kısa tarih. Türkçe: bugün "14:32", bu yıl "15 Eki", daha eski
+/// "15.10.2025". İngilizce: "2:32 PM", "Oct 15", "10/15/2025".
+String formatShortDate(int millis, {DateTime? now, String? locale}) {
+  final l = _loc(locale);
   final d = DateTime.fromMillisecondsSinceEpoch(millis);
   final n = now ?? DateTime.now();
   if (d.year == n.year && d.month == n.month && d.day == n.day) {
-    return '${_two(d.hour)}:${_two(d.minute)}';
+    return DateFormat.jm(l).format(d);
   }
-  if (d.year == n.year) return '${d.day} ${_months[d.month - 1]}';
-  return '${_two(d.day)}.${_two(d.month)}.${d.year}';
+  if (d.year == n.year) return DateFormat.MMMd(l).format(d);
+  return DateFormat.yMd(l).format(d);
 }
 
-/// Editörde tam tarih: "15 Eki 2026, 14:32".
-String formatLongDate(int millis) {
+/// Editörde tam tarih. Türkçe "15 Eki 2026, 14:32",
+/// İngilizce "Oct 15, 2026, 2:32 PM".
+String formatLongDate(int millis, {String? locale}) {
+  final l = _loc(locale);
   final d = DateTime.fromMillisecondsSinceEpoch(millis);
-  return '${d.day} ${_months[d.month - 1]} ${d.year}, '
-      '${_two(d.hour)}:${_two(d.minute)}';
+  return '${DateFormat.yMMMd(l).format(d)}, ${DateFormat.jm(l).format(d)}';
 }
+
+/// Seçili dile göre binlik ayraçlı sayı: "1.234" / "1,234".
+String formatCount(int n, {String? locale}) =>
+    NumberFormat.decimalPattern(_loc(locale)).format(n);
 
 final _listMarker = RegExp(r'^\s*([-*+]|\d+[.)])\s+');
 final _checkbox = RegExp(r'^\[[ xX]\]\s*');

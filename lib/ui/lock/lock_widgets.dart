@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../app/l10n.dart';
+import '../../app/quick_unlock.dart';
+
 /// Kilit ve kurulum ekranlarının ortak düzeni: ortada dar bir sütun.
 class LockLayout extends StatelessWidget {
   final String title;
@@ -88,7 +91,9 @@ class _PasswordFieldState extends State<PasswordField> {
         labelText: widget.label,
         errorText: widget.errorText,
         suffixIcon: IconButton(
-          tooltip: _obscure ? 'Parolayı göster' : 'Parolayı gizle',
+          tooltip: _obscure
+              ? context.l10n.lockShowPasswordTooltip
+              : context.l10n.lockHidePasswordTooltip,
           icon: Icon(_obscure
               ? Icons.visibility_outlined
               : Icons.visibility_off_outlined),
@@ -128,11 +133,23 @@ class BusyButton extends StatelessWidget {
 
 const int minPasswordLength = 8;
 
-/// Yeni parola kontrolü. Sorun yoksa null döner.
-String? validateNewPassword(String password, String confirm) {
+/// Yeni parola kontrolü. Sorun yoksa null, varsa gösterilecek metni döner.
+String? validateNewPassword(
+    String password, String confirm, AppLocalizations l10n) {
   if (password.length < minPasswordLength) {
-    return 'Parola en az $minPasswordLength karakter olmalı.';
+    return l10n.lockPasswordTooShortError(minPasswordLength);
   }
-  if (password != confirm) return 'Parolalar aynı değil.';
+  if (password != confirm) return l10n.lockPasswordsMismatchError;
   return null;
 }
+
+/// Hızlı ya da kilitsiz açma kullanılamadığında gösterilecek metin.
+String quickUnlockMessage(AppLocalizations l10n, QuickUnlockFailure reason) =>
+    switch (reason) {
+      QuickUnlockFailure.pinNotSetUp => l10n.quickPinNotSetUp,
+      QuickUnlockFailure.biometricNotSetUp => l10n.quickBiometricNotSetUp,
+      QuickUnlockFailure.pinRequired => l10n.quickPinRequired,
+      QuickUnlockFailure.corrupted => l10n.quickCorrupted,
+      QuickUnlockFailure.secretMissing => l10n.quickSecretMissing,
+      QuickUnlockFailure.deviceNotSetUp => l10n.quickDeviceNotSetUp,
+    };

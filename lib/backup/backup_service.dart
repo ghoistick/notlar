@@ -10,6 +10,7 @@ import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../app/l10n.dart';
 import '../app/paths.dart';
 import '../app/session.dart';
 import '../core/crypto/blob_cipher.dart';
@@ -129,13 +130,19 @@ class BackupService extends ChangeNotifier {
   final Future<Uint8List> Function(String purpose) _subkey;
   final GoogleAccount? _google;
 
+  /// Mesajlar, oluştukları anda seçili dilde yazılır. Son hata metni
+  /// veritabanında saklandığı için dil değişince eski dilde kalabilir.
+  final AppLocalizations Function() _l10n;
+
   BackupService({
     required NotesRepository repo,
     required Future<Uint8List> Function(String purpose) subkey,
     GoogleAccount? google,
+    AppLocalizations Function()? l10n,
   })  : _repo = repo,
         _subkey = subkey,
-        _google = google;
+        _google = google,
+        _l10n = l10n ?? (() => lookupAppLocalizations(fallbackLocale));
 
   bool loaded = false;
   bool running = false;
@@ -250,14 +257,11 @@ class BackupService extends ChangeNotifier {
   /// yedek parolası denenir; o da açmazsa [BackupPasswordRequired] fırlatılır.
   Future<BackupContent> readBackup(String archivePath, {String? password}) async {
     if (AndroidZip.isSupported && archivePath.toLowerCase().endsWith('.7z')) {
-      throw const BackupException(
-          'Bu bir .7z yedeği (masaüstünde alınmış). Telefonda yalnızca '
-          '.zip yedekleri açılır.');
+      throw BackupException(_l10n().backup7zOnPhone);
     }
     final engine = await _engine();
     if (engine == null) {
-      throw const BackupException(
-          '7-Zip bulunamadı. Yedeği açmak için 7-zip.org adresinden kur.');
+      throw BackupException(_l10n().backup7zipMissingRestore);
     }
     final pw = password ?? await _readPassword();
     if (pw == null) throw const BackupPasswordRequired();
@@ -267,13 +271,11 @@ class BackupService extends ChangeNotifier {
       tar = await engine.extract(archivePath, pw);
     } on SevenZipException {
       if (password == null) throw const BackupPasswordRequired();
-      throw const BackupException(
-          'Yedek açılamadı. Parola yanlış ya da dosya bozuk olabilir.');
+      throw BackupException(_l10n().backupWrongPasswordOrCorrupt);
     } on AndroidZipException catch (e) {
       if (e.wrongPassword) {
         if (password == null) throw const BackupPasswordRequired();
-        throw const BackupException(
-            'Yedek açılamadı. Parola yanlış ya da dosya bozuk olabilir.');
+        throw BackupException(_l10n().backupWrongPasswordOrCorrupt);
       }
       throw BackupException(e.message);
     }
@@ -283,7 +285,7 @@ class BackupService extends ChangeNotifier {
   /// Drive'daki yedekler, en yeni önce.
   Future<List<RemoteBackup>> remoteBackups() async {
     final store = _remoteStore();
-    if (store == null) throw const BackupException('Google Drive bağlı değil.');
+    if (store == null) throw BackupException(_l10n().backupDriveNotConnected);
     final out = <RemoteBackup>[
       for (final f in await store.list(backupNamePrefix))
         if (parseBackupTime(f.name) case final t?) RemoteBackup(f, t),
@@ -294,7 +296,7 @@ class BackupService extends ChangeNotifier {
   /// Drive'daki bir yedeği indirip okur.
   Future<BackupContent> readRemoteBackup(RemoteBackup b, {String? password}) async {
     final store = _remoteStore();
-    if (store == null) throw const BackupException('Google Drive bağlı değil.');
+    if (store == null) throw BackupException(_l10n().backupDriveNotConnected);
     final bytes = await store.read(b.file.id);
     final base = await getTemporaryDirectory();
     final dir = await base.createTemp('musvedde_restore_');
@@ -350,17 +352,15 @@ class BackupService extends ChangeNotifier {
     try {
       final engine = await _engine();
       if (engine == null) {
-        throw const BackupException(
-            '7-Zip bulunamadı. 7-zip.org adresinden kurduktan sonra tekrar dene.');
+        throw BackupException(_l10n().backup7zipMissingBackup);
       }
       final password = await _readPassword();
       if (password == null) {
-        throw const BackupException('Yedek parolası belirlenmemiş.');
+        throw BackupException(_l10n().backupNoPassword);
       }
       final remote = toDrive ? _remoteStore() : null;
       if (toDrive && remote == null) {
-        throw const BackupException(
-            'Google Drive bağlı değil. Önce senkronizasyon ayarlarından bağlan.');
+        throw BackupException(_l10n().backupDriveNotConnectedHint);
       }
 
       final hlc = await _repo.latestChangeHlc();
@@ -421,7 +421,7 @@ class BackupService extends ChangeNotifier {
               e is SevenZipException ||
               e is AndroidZipException
           ? e.toString()
-          : 'Yedek alınamadı: $e';
+          : _l10n().backupFailedWith('$e');
       try {
         await _repo.setMeta(_kLastError, lastError);
       } catch (_) {}
@@ -478,7 +478,11 @@ final backupServiceProvider = Provider.autoDispose<BackupService>((ref) {
   final repo = ref.watch(repositoryProvider);
   final vault = ref.read(vaultProvider);
   final google = ref.watch(googleAccountProvider);
-  final service = BackupService(repo: repo, subkey: vault.subkey, google: google);
+  final service = BackupService(
+      repo: repo,
+      subkey: vault.subkey,
+      google: google,
+      l10n: () => ref.read(appL10nProvider));
   service.start();
   ref.onDispose(service.dispose);
   return service;

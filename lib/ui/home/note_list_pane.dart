@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/l10n.dart';
 import '../../core/text/checklist.dart';
 import '../../data/db/database.dart';
 import '../../data/repository/notes_repository.dart';
@@ -49,6 +50,7 @@ class _NoteListPaneState extends ConsumerState<NoteListPane> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final home = ref.watch(homeProvider);
 
     // Görünüm değişince arama kutusu da temizlenir.
@@ -69,7 +71,7 @@ class _NoteListPaneState extends ConsumerState<NoteListPane> {
           child: Row(children: [
             if (widget.showMenuButton)
               IconButton(
-                tooltip: 'Klasörler ve etiketler',
+                tooltip: l10n.noteListMenuTooltip,
                 icon: const Icon(Icons.menu),
                 onPressed: () => Scaffold.of(context).openDrawer(),
               )
@@ -86,13 +88,13 @@ class _NoteListPaneState extends ConsumerState<NoteListPane> {
             _SortButton(home: home),
             if (!inTrash) ...[
               IconButton(
-                tooltip: 'Yeni kısa not (Ctrl+Shift+N)',
+                tooltip: l10n.noteListNewSnippetTooltip,
                 icon: const Icon(Icons.sticky_note_2_outlined),
                 onPressed: () =>
                     createNoteInView(context, ref, kind: NoteKind.snippet),
               ),
               IconButton(
-                tooltip: 'Yeni not (Ctrl+N)',
+                tooltip: l10n.noteListNewNoteTooltip,
                 icon: const Icon(Icons.edit_note),
                 onPressed: () => createNoteInView(context, ref),
               ),
@@ -107,12 +109,12 @@ class _NoteListPaneState extends ConsumerState<NoteListPane> {
             onChanged: _onSearchChanged,
             decoration: InputDecoration(
               isDense: true,
-              hintText: 'Ara',
+              hintText: l10n.noteListSearchHint,
               prefixIcon: const Icon(Icons.search, size: 20),
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
-                      tooltip: 'Aramayı temizle',
+                      tooltip: l10n.noteListClearSearchTooltip,
                       icon: const Icon(Icons.close, size: 18),
                       onPressed: _clearSearch,
                     ),
@@ -128,7 +130,7 @@ class _NoteListPaneState extends ConsumerState<NoteListPane> {
                 error: (e, _) => Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text('Notlar yüklenemedi: $e'),
+                    child: Text(l10n.noteListLoadError('$e')),
                   ),
                 ),
               ),
@@ -138,25 +140,26 @@ class _NoteListPaneState extends ConsumerState<NoteListPane> {
   }
 
   String _viewTitle(NoteView view) {
+    final l10n = context.l10n;
     switch (view.kind) {
       case NoteViewKind.all:
-        return 'Tüm notlar';
+        return l10n.sidebarAllNotes;
       case NoteViewKind.snippets:
-        return 'Kısa notlar';
+        return l10n.sidebarSnippets;
       case NoteViewKind.archive:
-        return 'Arşiv';
+        return l10n.sidebarArchive;
       case NoteViewKind.trash:
-        return 'Çöp kutusu';
+        return l10n.sidebarTrash;
       case NoteViewKind.folder:
         final folders = ref.watch(foldersProvider).when(
             data: (d) => d, loading: () => <Folder>[], error: (_, __) => <Folder>[]);
         return folders.where((f) => f.id == view.id).firstOrNull?.name ??
-            'Klasör';
+            l10n.viewFolderFallback;
       case NoteViewKind.tag:
         final tags = ref.watch(tagsProvider).when(
             data: (d) => d, loading: () => <Tag>[], error: (_, __) => <Tag>[]);
         return tags.where((t) => t.id == view.id).firstOrNull?.name ??
-            'Etiket';
+            l10n.viewTagFallback;
     }
   }
 }
@@ -167,18 +170,20 @@ class _SortButton extends ConsumerWidget {
   final HomeState home;
   const _SortButton({required this.home});
 
-  static const _labels = {
-    NoteSort.updatedAt: 'Değiştirme tarihi',
-    NoteSort.createdAt: 'Oluşturma tarihi',
-    NoteSort.title: 'Başlık',
-    NoteSort.size: 'Boyut',
-    NoteSort.color: 'Renk',
-    NoteSort.tag: 'Etiket',
-    NoteSort.relevance: 'En iyi eşleşme',
-  };
+  static Map<NoteSort, String> _labels(AppLocalizations l) => {
+        NoteSort.updatedAt: l.noteSortUpdated,
+        NoteSort.createdAt: l.noteSortCreated,
+        NoteSort.title: l.noteSortTitle,
+        NoteSort.size: l.noteSortSize,
+        NoteSort.color: l.noteSortColor,
+        NoteSort.tag: l.noteSortTag,
+        NoteSort.relevance: l.noteSortRelevance,
+      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final labels = _labels(l10n);
     final options = [
       if (home.searching) NoteSort.relevance,
       NoteSort.updatedAt,
@@ -191,26 +196,26 @@ class _SortButton extends ConsumerWidget {
     final hasDirection = home.sort != NoteSort.relevance;
 
     return PopupMenuButton<Object>(
-      tooltip: 'Sırala: ${_labels[home.sort]}',
+      tooltip: l10n.noteListSortTooltip(labels[home.sort] ?? ''),
       icon: const Icon(Icons.sort),
       itemBuilder: (_) => [
         for (final s in options)
           CheckedPopupMenuItem<Object>(
             value: s,
             checked: home.sort == s,
-            child: Text(_labels[s]!),
+            child: Text(labels[s]!),
           ),
         if (hasDirection) ...[
           const PopupMenuDivider(),
           CheckedPopupMenuItem<Object>(
             value: false,
             checked: !home.descending,
-            child: Text(_directionLabel(home.sort, false)),
+            child: Text(_directionLabel(l10n, home.sort, false)),
           ),
           CheckedPopupMenuItem<Object>(
             value: true,
             checked: home.descending,
-            child: Text(_directionLabel(home.sort, true)),
+            child: Text(_directionLabel(l10n, home.sort, true)),
           ),
         ],
       ],
@@ -228,13 +233,14 @@ class _SortButton extends ConsumerWidget {
     );
   }
 
-  static String _directionLabel(NoteSort sort, bool descending) {
+  static String _directionLabel(
+      AppLocalizations l, NoteSort sort, bool descending) {
     switch (sort) {
       case NoteSort.updatedAt:
       case NoteSort.createdAt:
-        return descending ? 'En yeni önce' : 'En eski önce';
+        return descending ? l.noteSortNewestFirst : l.noteSortOldestFirst;
       case NoteSort.size:
-        return descending ? 'En büyük önce' : 'En küçük önce';
+        return descending ? l.noteSortLargestFirst : l.noteSortSmallestFirst;
       default:
         return descending ? 'Z → A' : 'A → Z';
     }
@@ -375,7 +381,8 @@ class _NoteTile extends ConsumerWidget {
     final color = noteColorFor(note.color);
     final muted = theme.textTheme.bodySmall
         ?.copyWith(color: scheme.onSurfaceVariant, height: 1.35);
-    final title = note.title.trim().isEmpty ? 'Başlıksız' : note.title;
+    final title =
+        note.title.trim().isEmpty ? context.l10n.noteUntitled : note.title;
     final isChecklist = note.type == NoteType.checklist;
     final preview = isChecklist ? '' : notePreview(note.body);
 
@@ -421,7 +428,10 @@ class _NoteTile extends ConsumerWidget {
                         size: 14, color: scheme.primary),
                   ),
                 const SizedBox(width: 8),
-                Text(formatShortDate(note.updatedAt), style: muted),
+                Text(
+                    formatShortDate(note.updatedAt,
+                        locale: context.l10n.localeName),
+                    style: muted),
               ]),
               if (isChecklist) ...[
                 const SizedBox(height: 4),
@@ -522,7 +532,7 @@ class _SnippetCard extends ConsumerWidget {
                   ),
                 ),
               if (title.isEmpty && body.isEmpty && items.isEmpty)
-                Text('Boş kısa not',
+                Text(context.l10n.noteListEmptySnippet,
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: scheme.onSurfaceVariant)),
             ],
@@ -533,7 +543,8 @@ class _SnippetCard extends ConsumerWidget {
 
     return _NoteInteraction(
       note: note,
-      dragFeedback: _DragChip(label: title.isEmpty ? 'Kısa not' : title),
+      dragFeedback: _DragChip(
+          label: title.isEmpty ? context.l10n.noteListSnippetDragLabel : title),
       child: card,
     );
   }
@@ -622,7 +633,7 @@ class _ChecklistCardItems extends StatelessWidget {
             ],
           ),
         ),
-        Text('$done/${items.length} tamamlandı',
+        Text(context.l10n.noteListChecklistProgress(done, items.length),
             style: text?.copyWith(color: muted)),
       ],
     );
@@ -662,18 +673,18 @@ class _EmptyList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final String text;
     if (home.searching) {
-      text = '“${home.search.trim()}” için sonuç yok.';
+      text = l10n.noteListNoResults(home.search.trim());
     } else {
       text = switch (home.view.kind) {
-        NoteViewKind.all => 'Henüz not yok. Ctrl+N ile ilk notunu oluştur.',
-        NoteViewKind.snippets =>
-          'Kısa not yok. Hap bilgileri burada kart olarak tutabilirsin.',
-        NoteViewKind.folder => 'Bu klasörde not yok.',
-        NoteViewKind.tag => 'Bu etikete sahip not yok.',
-        NoteViewKind.archive => 'Arşiv boş.',
-        NoteViewKind.trash => 'Çöp kutusu boş.',
+        NoteViewKind.all => l10n.noteListEmptyAll,
+        NoteViewKind.snippets => l10n.noteListEmptySnippets,
+        NoteViewKind.folder => l10n.noteListEmptyFolder,
+        NoteViewKind.tag => l10n.noteListEmptyTag,
+        NoteViewKind.archive => l10n.noteListEmptyArchive,
+        NoteViewKind.trash => l10n.noteListEmptyTrash,
       };
     }
     return Center(

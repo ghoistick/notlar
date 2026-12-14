@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../app/l10n.dart';
 import '../../app/session.dart';
 import '../../backup/backup_service.dart';
 import '../../core/net/http_client.dart';
@@ -53,25 +54,25 @@ Future<void> _installUpdate(BuildContext context, WidgetRef ref) async {
 Future<void> _editProxy(BuildContext context, UpdateService service) async {
   final controller = TextEditingController(text: await service.manualProxy() ?? '');
   if (!context.mounted) return;
+  final l10n = context.l10n;
   final value = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Proxy ayarı'),
+      title: Text(l10n.proxyTitle),
       content: SizedBox(
         width: 400,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(
-            'Uygulama Windows\'un proxy ayarını otomatik bulamıyorsa adresi buraya '
-            'yaz. Boş bırakırsan otomatik algılanır.',
+            l10n.proxyHint,
             style: Theme.of(ctx).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
           TextField(
             controller: controller,
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Proxy sunucusu',
-              hintText: 'proxy.kurum.gov.tr:8080',
+            decoration: InputDecoration(
+              labelText: l10n.proxyLabel,
+              hintText: 'proxy.example.com:8080',
             ),
             onSubmitted: (v) => Navigator.of(ctx).pop(v),
           ),
@@ -80,11 +81,11 @@ Future<void> _editProxy(BuildContext context, UpdateService service) async {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('İptal'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop(controller.text),
-          child: const Text('Kaydet ve denetle'),
+          child: Text(l10n.proxySaveAndCheck),
         ),
       ],
     ),
@@ -104,6 +105,7 @@ class _AboutDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = context.l10n;
 
     return ListenableBuilder(
       listenable: service,
@@ -113,18 +115,19 @@ class _AboutDialog extends StatelessWidget {
 
         Widget status;
         if (!UpdateService.supported) {
-                    status = Text(theme.platform == TargetPlatform.android
-              ? 'Telefonda güncellemeler Google Play üzerinden otomatik olarak gelir.'
-              : 'Güncelleme denetimi bu platformda henüz yok.');
+          status = Text(theme.platform == TargetPlatform.android
+              ? l10n.updatePhoneInfo
+              : l10n.updateUnsupported);
         } else if (s.checking) {
-          status = const Row(children: [
-            SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-            SizedBox(width: 12),
-            Text('Denetleniyor…'),
+          status = Row(children: [
+            const SizedBox.square(
+                dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+            const SizedBox(width: 12),
+            Text(l10n.updateChecking),
           ]);
         } else if (s.downloading) {
           status = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('İndiriliyor… %${((s.progress ?? 0) * 100).round()}'),
+            Text(l10n.updateDownloading(((s.progress ?? 0) * 100).round())),
             const SizedBox(height: 8),
             LinearProgressIndicator(value: s.progress),
           ]);
@@ -133,7 +136,7 @@ class _AboutDialog extends StatelessWidget {
             SelectableText(s.error!, style: TextStyle(color: scheme.error)),
             const SizedBox(height: 8),
             FutureBuilder<String>(
-              future: proxySummary(),
+              future: proxySummary(l10n),
               builder: (context, snap) => SelectableText(
                 snap.data ?? '',
                 style: theme.textTheme.bodySmall
@@ -143,7 +146,7 @@ class _AboutDialog extends StatelessWidget {
           ]);
         } else if (available != null) {
           status = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Yeni sürüm: ${available.version}',
+            Text(l10n.sidebarNewVersion(available.version),
                 style: theme.textTheme.titleSmall?.copyWith(
                     color: scheme.primary, fontWeight: FontWeight.w600)),
             if (available.notes.trim().isNotEmpty) ...[
@@ -152,31 +155,29 @@ class _AboutDialog extends StatelessWidget {
             ],
             const SizedBox(height: 8),
             Text(
-              'Kurulum başlamadan önce notların kaydedilir, yedek alınır ve '
-              'uygulama kilitlenir. Kurulum bitince Müsvedde yeniden açılır.',
+              l10n.updateInstallInfo,
               style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ]);
         } else if (s.upToDate) {
-          status = const Text('En güncel sürümü kullanıyorsun.');
+          status = Text(l10n.updateUpToDate);
         } else {
           status = const SizedBox.shrink();
         }
 
         return AlertDialog(
-          title: const Text('Müsvedde'),
+          title: const Text(appName),
           content: SizedBox(
             width: 420,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(isDevBuild ? 'Geliştirme sürümü' : 'Sürüm $appVersion',
+                Text(isDevBuild ? l10n.updateDevBuild : l10n.updateVersion(appVersion),
                     style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
                 const SizedBox(height: 4),
                 Text(
-                  'Şifreli, kişisel not uygulaması. Notların yalnızca senin '
-                  'cihazlarında ve senin anahtarınla açılır.',
+                  l10n.aboutDescription,
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 20),
@@ -190,21 +191,21 @@ class _AboutDialog extends StatelessWidget {
                 onPressed: s.downloading || s.checking
                     ? null
                     : () => _editProxy(context, s),
-                child: const Text('Proxy ayarı…'),
+                child: Text(l10n.proxyMenuButton),
               ),
             TextButton(
               onPressed: s.downloading ? null : () => Navigator.of(context).pop(),
-              child: const Text('Kapat'),
+              child: Text(l10n.commonClose),
             ),
             if (UpdateService.supported && available == null)
               OutlinedButton(
                 onPressed: s.checking ? null : () => s.check(),
-                child: const Text('Güncellemeleri denetle'),
+                child: Text(l10n.updateCheckButton),
               ),
             if (available != null)
               FilledButton(
                 onPressed: s.downloading ? null : onInstall,
-                child: const Text('İndir ve kur'),
+                child: Text(l10n.updateInstallButton),
               ),
           ],
         );

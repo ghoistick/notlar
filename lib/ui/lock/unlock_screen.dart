@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../../app/l10n.dart';
 import '../../app/quick_unlock.dart';
 import '../../app/session.dart';
 import '../../core/crypto/key_manager.dart';
@@ -31,7 +32,10 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
   QuickUnlockState? _quick;
   bool _busy = false;
   String? _error;
-  String? _notice;
+
+  /// Aylık ana parola sorusu: bildirim metni dil değişince de güncellensin
+  /// diye metin değil durum tutulur.
+  bool _passwordDue = false;
 
   @override
   void initState() {
@@ -59,16 +63,22 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     if (st != null && st.passwordDue(DateTime.now())) {
       setState(() {
         _mode = _Mode.password;
-        _notice = 'Ana parolanı unutmaman için 14 günde bir ana parola '
-            'soruluyor. Sonra yine PIN ile açabilirsin.';
+        _passwordDue = true;
       });
       return;
     }
+    // Kilitsiz mod: cihaz anahtarıyla doğrudan açılır (ör. eski bir sürümden
+    // kalma elle kilitleme). Açılamazsa ana parola istenir.
+    if (st != null && st.hasDevice && !st.hasPin) {
+      if (await ref.read(sessionProvider.notifier).unlockWithDevice()) return;
+      if (!mounted) return;
+    }
+    final pin = st != null && st.hasPin;
     setState(() {
-      _quick = st;
-      _mode = st != null ? _Mode.pin : _Mode.password;
+      _quick = pin ? st : null;
+      _mode = pin ? _Mode.pin : _Mode.password;
     });
-    if (st?.biometric == true) {
+    if (pin && st!.biometric) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _biometric());
     }
   }
@@ -82,6 +92,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
 
   Future<void> _unlockPin() async {
     if (!QuickUnlock.isValidPin(_pin.text) || _busy) return;
+    final l10n = context.l10n;
     setState(() {
       _busy = true;
       _error = null;
@@ -92,17 +103,15 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
       _pin.clear();
       if (e.attemptsLeft == 0) {
         _quick = null;
-        _toPassword(
-            error: 'Çok fazla yanlış PIN denemesi. Güvenlik için hızlı kilit '
-                'açma kapatıldı; ana parolanla aç.');
+        _toPassword(error: l10n.lockPinTooManyError);
       } else {
-        setState(() => _error = 'PIN yanlış. ${e.attemptsLeft} deneme hakkın kaldı.');
+        setState(() => _error = l10n.lockPinWrongError(e.attemptsLeft));
       }
     } on QuickUnlockUnavailable catch (e) {
       _quick = null;
-      _toPassword(error: e.message);
+      _toPassword(error: quickUnlockMessage(l10n, e.reason));
     } catch (e) {
-      if (mounted) setState(() => _error = 'Kilit açılamadı: $e');
+      if (mounted) setState(() => _error = l10n.lockUnlockFailedError('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -110,9 +119,10 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
 
   Future<void> _biometric() async {
     if (_busy) return;
+    final l10n = context.l10n;
     try {
       final ok = await LocalAuthentication().authenticate(
-        localizedReason: 'Müsvedde\'yi açmak için kimliğini doğrula',
+        localizedReason: l10n.lockBiometricReason,
         biometricOnly: true,
       );
       if (!ok || !mounted) return;
@@ -120,7 +130,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
       await ref.read(sessionProvider.notifier).unlockWithBiometric();
     } on QuickUnlockUnavailable catch (e) {
       _quick = null;
-      _toPassword(error: e.message);
+      _toPassword(error: quickUnlockMessage(l10n, e.reason));
     } catch (_) {
       // Vazgeçildi ya da parmak izi kullanılamıyor: PIN ile devam edilir.
     } finally {
@@ -132,6 +142,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
 
   Future<void> _unlock() async {
     if (_password.text.isEmpty) return;
+    final l10n = context.l10n;
     setState(() {
       _busy = true;
       _error = null;
@@ -139,16 +150,18 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     try {
       await ref.read(sessionProvider.notifier).unlock(_password.text);
     } on WrongPasswordException {
-      if (mounted) setState(() => _error = 'Parola yanlış.');
+      if (mounted) setState(() => _error = l10n.lockPasswordWrongError);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Kilit açılamadı: $e');
+      if (mounted) setState(() => _error = l10n.lockUnlockFailedError('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _reset() async {
-    final problem = validateNewPassword(_newPassword.text, _confirm.text);
+    final l10n = context.l10n;
+    final problem =
+        validateNewPassword(_newPassword.text, _confirm.text, l10n);
     if (problem != null) {
       setState(() => _error = problem);
       return;
@@ -162,9 +175,9 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
           .read(sessionProvider.notifier)
           .resetPassword(_recovery.text, _newPassword.text);
     } on InvalidRecoveryKeyException {
-      if (mounted) setState(() => _error = 'Kurtarma anahtarı geçersiz.');
+      if (mounted) setState(() => _error = l10n.lockRecoveryKeyInvalidError);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Parola sıfırlanamadı: $e');
+      if (mounted) setState(() => _error = l10n.lockResetFailedError('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -182,7 +195,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
             child: OutlinedButton.icon(
               onPressed: () => showAboutUpdateDialog(context),
               icon: const Icon(Icons.system_update_alt, size: 18),
-              label: Text('Yeni sürüm hazır: ${update.version}'),
+              label: Text(context.l10n.lockUpdateReadyButton(update.version)),
             ),
           );
         },
@@ -191,6 +204,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
 
     switch (_mode) {
       case _Mode.loading:
@@ -198,8 +212,8 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
 
       case _Mode.pin:
         return LockLayout(
-          title: 'Müsvedde',
-          message: 'PIN kodunu gir.',
+          title: appName,
+          message: l10n.lockPinMessage,
           children: [
             TextField(
               controller: _pin,
@@ -214,19 +228,22 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
               onSubmitted: (_) => _unlockPin(),
             ),
             const SizedBox(height: 16),
-            BusyButton(label: 'Aç', busy: _busy, onPressed: _unlockPin),
+            BusyButton(
+                label: l10n.lockPinUnlockButton,
+                busy: _busy,
+                onPressed: _unlockPin),
             if (_quick?.biometric == true) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _biometric,
                 icon: const Icon(Icons.fingerprint),
-                label: const Text('Parmak iziyle aç'),
+                label: Text(l10n.lockBiometricButton),
               ),
             ],
             const SizedBox(height: 8),
             TextButton(
               onPressed: _busy ? null : () => _toPassword(),
-              child: const Text('Ana parolayla aç'),
+              child: Text(l10n.lockUsePasswordButton),
             ),
             _updateButton(),
           ],
@@ -234,9 +251,8 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
 
       case _Mode.recovery:
         return LockLayout(
-          title: 'Parolanı sıfırla',
-          message: 'Kurtarma anahtarını ve yeni ana parolanı gir. '
-              'Notların silinmez, yalnızca parola değişir.',
+          title: l10n.lockResetTitle,
+          message: l10n.lockResetMessage,
           children: [
             TextField(
               controller: _recovery,
@@ -244,48 +260,56 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
               autocorrect: false,
               enableSuggestions: false,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Kurtarma anahtarı',
+              decoration: InputDecoration(
+                labelText: l10n.lockRecoveryKeyLabel,
                 hintText: 'XXXX-XXXX-XXXX-…',
               ),
             ),
             const SizedBox(height: 12),
             PasswordField(
               controller: _newPassword,
-              label: 'Yeni ana parola',
+              label: l10n.lockNewPasswordLabel,
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 12),
             PasswordField(
               controller: _confirm,
-              label: 'Yeni parolayı tekrar yaz',
+              label: l10n.lockConfirmPasswordLabel,
               errorText: _error,
               onSubmitted: (_) => _reset(),
             ),
             const SizedBox(height: 20),
-            BusyButton(label: 'Yeni parolayı kaydet', busy: _busy, onPressed: _reset),
+            BusyButton(
+                label: l10n.lockSaveNewPasswordButton,
+                busy: _busy,
+                onPressed: _reset),
             const SizedBox(height: 8),
             TextButton(
               onPressed: _busy ? null : () => _toPassword(),
-              child: const Text('Geri dön'),
+              child: Text(l10n.commonBack),
             ),
           ],
         );
 
       case _Mode.password:
         return LockLayout(
-          title: 'Müsvedde',
-          message: _notice ?? 'Devam etmek için ana parolanı gir.',
+          title: appName,
+          message: _passwordDue
+              ? l10n.lockPasswordDueNotice
+              : l10n.lockPasswordMessage,
           children: [
             PasswordField(
               controller: _password,
-              label: 'Ana parola',
+              label: l10n.lockPasswordLabel,
               autofocus: true,
               errorText: _error,
               onSubmitted: (_) => _unlock(),
             ),
             const SizedBox(height: 20),
-            BusyButton(label: 'Kilidi aç', busy: _busy, onPressed: _unlock),
+            BusyButton(
+                label: l10n.lockPasswordUnlockButton,
+                busy: _busy,
+                onPressed: _unlock),
             const SizedBox(height: 8),
             if (_quick != null)
               TextButton(
@@ -295,7 +319,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                           _mode = _Mode.pin;
                           _error = null;
                         }),
-                child: const Text('PIN ile aç'),
+                child: Text(l10n.lockUsePinButton),
               ),
             TextButton(
               onPressed: _busy
@@ -304,7 +328,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                         _mode = _Mode.recovery;
                         _error = null;
                       }),
-              child: const Text('Parolamı unuttum'),
+              child: Text(l10n.lockForgotPasswordButton),
             ),
             _updateButton(),
           ],

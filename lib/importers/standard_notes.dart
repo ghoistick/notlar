@@ -4,9 +4,15 @@ import 'dart:io';
 import '../data/repository/import_records.dart';
 import 'zip_reader.dart';
 
+/// Arayüzün seçili dilde mesaj gösterebilmesi için hatanın türü.
+enum ImportProblem { zipMissingBackup, notBackup, encrypted }
+
 class ImportFormatException implements Exception {
+  /// Türkçe açıklama (kayıt ve testler için); kullanıcıya [problem]'a göre
+  /// seçili dilde metin gösterilir (import_dialog.dart).
   final String message;
-  const ImportFormatException(this.message);
+  final ImportProblem? problem;
+  const ImportFormatException(this.message, {this.problem});
 
   @override
   String toString() => message;
@@ -33,7 +39,8 @@ abstract final class StandardNotesImporter {
       final entry = zip.findByFileName(backupFileName);
       if (entry == null) {
         throw const ImportFormatException(
-            'ZIP içinde Standard Notes yedek dosyası bulunamadı.');
+            'ZIP içinde Standard Notes yedek dosyası bulunamadı.',
+            problem: ImportProblem.zipMissingBackup);
       }
       text = utf8.decode(zip.read(entry), allowMalformed: true);
     } else {
@@ -47,11 +54,15 @@ abstract final class StandardNotesImporter {
     try {
       root = jsonDecode(text) as Map<String, dynamic>;
     } catch (_) {
-      throw const ImportFormatException('Dosya bir Standard Notes yedeği gibi görünmüyor.');
+      throw const ImportFormatException(
+          'Dosya bir Standard Notes yedeği gibi görünmüyor.',
+          problem: ImportProblem.notBackup);
     }
     final items = root['items'];
     if (items is! List) {
-      throw const ImportFormatException('Dosya bir Standard Notes yedeği gibi görünmüyor.');
+      throw const ImportFormatException(
+          'Dosya bir Standard Notes yedeği gibi görünmüyor.',
+          problem: ImportProblem.notBackup);
     }
 
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -92,7 +103,8 @@ abstract final class StandardNotesImporter {
     if (encrypted > 0 && noteItems.isEmpty) {
       throw const ImportFormatException(
           'Bu yedek şifreli. Standard Notes\'ta yedeği "Decrypted" '
-          'seçeneğiyle yeniden dışa aktar.');
+          'seçeneğiyle yeniden dışa aktar.',
+          problem: ImportProblem.encrypted);
     }
 
     final notes = <ImportNote>[];

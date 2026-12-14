@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart' show Locale;
+
+import '../../l10n/app_localizations.dart';
 import '../version.dart';
 
 /// Sistem proxy ayarı.
@@ -384,53 +387,53 @@ Future<HttpResult> _dartSend(
   }
 }
 
+/// Dil verilmeyen çağrılar (eski kod, testler) için Türkçe metinler.
+AppLocalizations _fallbackL10n() => lookupAppLocalizations(const Locale('tr'));
+
 /// Ağ hatasını kullanıcının (ve teşhisin) anlayacağı dile çevirir.
-String describeNetworkError(Object e) {
+String describeNetworkError(Object e, [AppLocalizations? l10n]) {
+  final l = l10n ?? _fallbackL10n();
   if (e is CurlException) {
     final reason = switch (e.exitCode) {
-      5 => 'Proxy sunucusunun adı çözümlenemedi.',
-      6 => 'Sunucu adı çözümlenemedi.',
-      7 => 'Bağlantı kurulamadı.',
-      22 => 'Sunucu dosyayı bulamadı ya da erişimi reddetti.',
-      28 => 'Zaman aşımı.',
-      35 => 'Güvenli bağlantı kurulamadı.',
-      56 => 'Bağlantı yarıda kesildi.',
-      60 => 'Sunucu sertifikası doğrulanamadı.',
-      _ => 'İndirme başarısız (curl kodu ${e.exitCode}).',
+      5 => l.networkProxyHost,
+      6 => l.networkHostUnresolved,
+      7 => l.networkConnectFailed,
+      22 => l.networkNotFound,
+      28 => l.networkTimeout,
+      35 => l.networkTls,
+      56 => l.networkInterrupted,
+      60 => l.networkCert,
+      _ => l.networkCurlCode(e.exitCode),
     };
     return e.stderr.isEmpty ? reason : '$reason (${e.stderr})';
   }
   if (e is HandshakeException || e is TlsException) {
-    return 'Sunucu sertifikası doğrulanamadı. Kurum ağındaki SSL denetimi '
-        'buna yol açıyor olabilir. ($e)';
+    return l.networkCertInspection('$e');
   }
   if (e is HttpException && e.message.contains('407')) {
-    return 'Proxy kimlik doğrulaması istiyor (HTTP 407).';
+    return l.networkProxyAuth;
   }
   if (e is HttpException) {
-    return 'Sunucu beklenmeyen yanıt verdi (${e.message}).';
+    return l.networkUnexpected(e.message);
   }
   if (e is SocketException) {
-    return 'Bağlantı kurulamadı. Proxy ayarı okunamamış ya da adrese erişim '
-        'engelli olabilir. (${e.osError?.message ?? e.message}'
-        '${e.address != null ? ', ${e.address!.host}' : ''})';
+    return l.networkSocket('${e.osError?.message ?? e.message}'
+        '${e.address != null ? ', ${e.address!.host}' : ''}');
   }
-  if (e is TimeoutException) return 'Zaman aşımı; bağlantı çok yavaş ya da engelli.';
-  if (e is FormatException) return 'Sürüm bilgisi okunamadı (${e.message}).';
+  if (e is TimeoutException) return l.networkSlow;
+  if (e is FormatException) return l.networkBadVersionInfo(e.message);
   return e.toString();
 }
 
 /// Teşhis için: uygulamanın hangi proxy'yi kullandığı.
-Future<String> proxySummary() async {
+Future<String> proxySummary([AppLocalizations? l10n]) async {
+  final l = l10n ?? _fallbackL10n();
   final p = await SystemProxy.load();
   final s = p.server;
-  if (SystemProxy.manual != null) return 'Proxy (elle ayarlı): ${SystemProxy.manual}';
-  if (s == null && p.pacUrl != null) {
-    return 'Windows otomatik proxy betiği (PAC) kullanıyor: ${p.pacUrl}. '
-        'Uygulama bu betiği okuyamıyor; doğrudan bağlanmaya çalışıyor.';
-  }
-  if (s == null) return 'Proxy kullanılmıyor (doğrudan bağlantı)';
-  return 'Proxy: ${SystemProxy._proxyFor(s, 'https') ?? s}';
+  if (SystemProxy.manual != null) return l.proxyManual(SystemProxy.manual!);
+  if (s == null && p.pacUrl != null) return l.proxyPac(p.pacUrl!);
+  if (s == null) return l.proxyNone;
+  return l.proxyUsing(SystemProxy._proxyFor(s, 'https') ?? s);
 }
 
 /// Sistem proxy'sini kullanan HTTP istemcisi.

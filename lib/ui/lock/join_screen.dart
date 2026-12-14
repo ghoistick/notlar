@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:googleapis_auth/googleapis_auth.dart';
 import 'package:http/http.dart' as http;
 
+import '../../app/l10n.dart';
 import '../../app/session.dart';
 import '../../core/crypto/key_manager.dart';
 import '../../sync/google_account.dart';
@@ -48,8 +49,9 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   }
 
   Future<void> _connect() async {
+    final l10n = context.l10n;
     if (!googleConfigured) {
-      setState(() => _error = 'Google istemci bilgileri bu sürümde tanımlı değil.');
+      setState(() => _error = l10n.joinGoogleNotConfigured);
       return;
     }
     setState(() {
@@ -73,17 +75,15 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       final keyring = await fetchRemoteKeyring(client);
       if (keyring == null) {
         client.close();
-        _error = 'Bu Google hesabında Müsvedde senkronizasyonu bulunamadı. '
-            'Önce diğer cihazda Senkronizasyon penceresinden Google hesabını '
-            'bağla ve bir kez eşitle; ya da burada yeni bir kasa oluştur.';
+        _error = l10n.joinNoSyncFound;
       } else {
         _client = client;
         _keyring = keyring;
       }
     } on TimeoutException {
-      _error = 'Giriş 5 dakika içinde tamamlanmadı. Tekrar dene.';
+      _error = l10n.joinSignInTimeout;
     } catch (e) {
-      _error = 'Google hesabına bağlanılamadı: ${describeGoogleError(e)}';
+      _error = l10n.joinConnectFailed(describeGoogleError(e, l10n));
     } finally {
       if (mounted) {
         setState(() {
@@ -96,6 +96,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
 
   Future<void> _join() async {
     if (_password.text.isEmpty) return;
+    final l10n = context.l10n;
     setState(() {
       _busy = true;
       _error = null;
@@ -114,10 +115,10 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       _client!.close();
     } on WrongPasswordException {
       if (mounted) {
-        setState(() => _error = 'Parola yanlış. Diğer cihazda kullandığın ana parolayı gir.');
+        setState(() => _error = l10n.joinWrongPassword);
       }
     } catch (e) {
-      if (mounted) setState(() => _error = 'Katılım tamamlanamadı: $e');
+      if (mounted) setState(() => _error = l10n.joinFailed('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -129,44 +130,37 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     final muted = theme.textTheme.bodySmall
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final connected = _keyring != null;
+    final l10n = context.l10n;
 
     return LockLayout(
-      title: 'Mevcut senkronizasyona katıl',
-      message: connected
-          ? 'Google hesabı bağlandı ve senkronizasyon bulundu. Şimdi diğer '
-              'cihazda kullandığın ana parolayı gir.'
-          : 'Başka bir cihazda kullandığın Müsvedde\'nin notlarını bu cihaza '
-              'getirir. Önce o cihazda bağladığın Google hesabıyla giriş yap.',
+      title: l10n.setupJoinTitle,
+      message: connected ? l10n.joinConnectedMessage : l10n.joinIntroMessage,
       children: [
         if (!connected) ...[
           BusyButton(
-            label: 'Google hesabına bağlan',
+            label: l10n.joinConnectButton,
             busy: _busy,
             onPressed: _connect,
           ),
           if (_busy && _authUrl != null) ...[
             const SizedBox(height: 12),
-            Text(
-              'Tarayıcıda Google giriş sayfası açıldı. Sayfa açılmadıysa '
-              'bağlantıyı kopyalayıp tarayıcına yapıştır.',
-              style: muted,
-            ),
+            Text(l10n.joinBrowserOpened, style: muted),
             const SizedBox(height: 6),
             OutlinedButton.icon(
               onPressed: () => Clipboard.setData(ClipboardData(text: _authUrl!)),
               icon: const Icon(Icons.copy, size: 16),
-              label: const Text('Giriş bağlantısını kopyala'),
+              label: Text(l10n.joinCopyLinkButton),
             ),
           ],
         ] else ...[
           PasswordField(
             controller: _password,
-            label: 'Ana parola',
+            label: l10n.lockPasswordLabel,
             autofocus: true,
             onSubmitted: (_) => _join(),
           ),
           const SizedBox(height: 20),
-          BusyButton(label: 'Katıl', busy: _busy, onPressed: _join),
+          BusyButton(label: l10n.joinButton, busy: _busy, onPressed: _join),
         ],
         if (_error != null) ...[
           const SizedBox(height: 16),
@@ -175,7 +169,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         const SizedBox(height: 8),
         TextButton(
           onPressed: _busy ? null : widget.onBack,
-          child: const Text('Geri dön'),
+          child: Text(l10n.commonBack),
         ),
       ],
     );

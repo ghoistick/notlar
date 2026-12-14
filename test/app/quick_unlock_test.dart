@@ -81,16 +81,65 @@ void main() {
     expect(await q.unlockWithPin('482916'), dataKey, reason: 'PIN etkilenmez');
   });
 
-  test('14 gün sonra ana parola istenir; parola kullanılınca süre yenilenir', () async {
+  test('30 gün sonra ana parola istenir; parola kullanılınca süre yenilenir', () async {
     final q = quick();
     await q.enable(dataKey: dataKey, pin: '482916');
     expect((await q.state())!.passwordDue(now), isFalse);
 
-    now = now.add(const Duration(days: 14));
+    now = now.add(const Duration(days: 29));
+    expect((await q.state())!.passwordDue(now), isFalse);
+    now = now.add(const Duration(days: 1));
     expect((await q.state())!.passwordDue(now), isTrue);
 
     await q.notePasswordUsed();
     expect((await q.state())!.passwordDue(now), isFalse);
+  });
+
+  test('kilitsiz açılış: cihaz anahtarı veri anahtarını açar', () async {
+    final q = quick();
+    await q.enableDevice(dataKey);
+    final st = (await q.state())!;
+    expect(st.hasDevice, isTrue);
+    expect(st.hasPin, isFalse);
+    expect(await q.unlockWithDevice(), dataKey);
+    await expectLater(q.unlockWithPin('482916'),
+        throwsA(isA<QuickUnlockUnavailable>()
+            .having((e) => e.reason, 'neden', QuickUnlockFailure.pinNotSetUp)));
+  });
+
+  test('PIN kurulunca cihaz yolu kalkar; kilitsize dönünce PIN kalkar', () async {
+    final q = quick();
+    await q.enableDevice(dataKey);
+    await q.enable(dataKey: dataKey, pin: '482916');
+    expect((await q.state())!.hasDevice, isFalse);
+    await expectLater(q.unlockWithDevice(), throwsA(isA<QuickUnlockUnavailable>()));
+    expect(await q.unlockWithPin('482916'), dataKey);
+
+    await q.enableDevice(dataKey);
+    final st = (await q.state())!;
+    expect(st.hasPin, isFalse);
+    expect(st.biometric, isFalse);
+    expect(await q.unlockWithDevice(), dataKey);
+    expect(store.values, hasLength(1), reason: 'Eski cihaz sırrı silinmeli');
+  });
+
+  test('kilit türü değişince son ana parola zamanı korunur', () async {
+    final q = quick();
+    await q.enableDevice(dataKey);
+    now = now.add(const Duration(days: 20));
+    await q.enable(dataKey: dataKey, pin: '482916');
+    now = now.add(const Duration(days: 10));
+    expect((await q.state())!.passwordDue(now), isTrue);
+  });
+
+  test('cihaz sırrı yoksa kilitsiz açılış ana parolaya düşer', () async {
+    final q = quick();
+    await q.enableDevice(dataKey);
+    store.values.clear();
+    await expectLater(q.unlockWithDevice(),
+        throwsA(isA<QuickUnlockUnavailable>()
+            .having((e) => e.reason, 'neden', QuickUnlockFailure.secretMissing)));
+    expect(await q.state(), isNull);
   });
 
   test('PIN kuralları', () {

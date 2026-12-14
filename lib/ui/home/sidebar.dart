@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_settings.dart';
+import '../../app/l10n.dart';
 import '../../backup/backup_service.dart';
 import '../backup/backup_dialog.dart';
 import '../import/import_dialog.dart';
@@ -17,6 +18,7 @@ import '../../update/update_service.dart';
 import '../../data/db/database.dart';
 import '../../data/repository/notes_repository.dart';
 import '../common/dialogs.dart';
+import '../common/language_menu.dart';
 import '../common/note_colors.dart';
 import 'folder_tree.dart';
 import 'home_state.dart';
@@ -76,6 +78,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final view = ref.watch(homeProvider.select((s) => s.view));
     final folders = ref.watch(foldersProvider).when(
         data: (d) => d, loading: () => <Folder>[], error: (_, __) => <Folder>[]);
@@ -95,16 +98,18 @@ class _SidebarState extends ConsumerState<Sidebar> {
       padding: const EdgeInsets.fromLTRB(12, 0, 4, 8),
       child: Row(children: [
         Expanded(
-          child: Text('Müsvedde',
+          child: Text(appName,
               style: theme.textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w600)),
         ),
         const _ThemeMenu(),
-        IconButton(
-          tooltip: 'Kilitle (Ctrl+L)',
-          icon: const Icon(Icons.lock_outline, size: 20),
-          onPressed: () => lockApp(ref),
-        ),
+        // Kilit düğmesi yalnızca PIN modunda.
+        if (ref.watch(lockEnabledProvider))
+          IconButton(
+            tooltip: l10n.sidebarLockTooltip,
+            icon: const Icon(Icons.lock_outline, size: 20),
+            onPressed: () => lockApp(ref),
+          ),
       ]),
     );
 
@@ -112,40 +117,40 @@ class _SidebarState extends ConsumerState<Sidebar> {
     final scrolling = <Widget>[
       _NavRow(
         icon: Icons.notes_outlined,
-        label: 'Tüm notlar',
+        label: l10n.sidebarAllNotes,
         selected: view == NoteView.all,
         onTap: () => _select(NoteView.all),
       ),
       _NavRow(
         icon: Icons.sticky_note_2_outlined,
-        label: 'Kısa notlar',
+        label: l10n.sidebarSnippets,
         selected: view == NoteView.snippets,
         onTap: () => _select(NoteView.snippets),
       ),
       _SectionHeader(
-        label: 'Klasörler',
+        label: l10n.sidebarFolders,
         collapsed: foldersCollapsed,
         count: rootCount,
         onToggle: layout.toggleFolders,
-        addTooltip: 'Yeni klasör',
+        addTooltip: l10n.sidebarNewFolderTooltip,
         onAdd: () => _newFolder(null),
       ),
       if (!foldersCollapsed) ...[
         if (rows.isEmpty)
-          const _EmptyHint('Notlarını projelere ayırmak için klasör oluştur.'),
+          _EmptyHint(l10n.sidebarFoldersEmptyHint),
         for (final r in rows) _folderRow(r, view, expanded),
       ],
       _SectionHeader(
-        label: 'Etiketler',
+        label: l10n.sidebarTags,
         collapsed: tagsCollapsed,
         count: tags.length,
         onToggle: layout.toggleTags,
-        addTooltip: 'Yeni etiket',
+        addTooltip: l10n.sidebarNewTagTooltip,
         onAdd: _newTag,
       ),
       if (!tagsCollapsed) ...[
         if (tags.isEmpty)
-          const _EmptyHint('Etiketler klasörden bağımsız olarak notları gruplar.'),
+          _EmptyHint(l10n.sidebarTagsEmptyHint),
         for (final t in tags) _tagRow(t, view),
       ],
       const Padding(
@@ -154,13 +159,13 @@ class _SidebarState extends ConsumerState<Sidebar> {
       ),
       _NavRow(
         icon: Icons.inventory_2_outlined,
-        label: 'Arşiv',
+        label: l10n.sidebarArchive,
         selected: view == NoteView.archive,
         onTap: () => _select(NoteView.archive),
       ),
       _NavRow(
         icon: Icons.delete_outline,
-        label: 'Çöp kutusu',
+        label: l10n.sidebarTrash,
         selected: view == NoteView.trash,
         onTap: () => _select(NoteView.trash),
       ),
@@ -170,13 +175,13 @@ class _SidebarState extends ConsumerState<Sidebar> {
     final footer = <Widget>[
       _NavRow(
         icon: Icons.move_to_inbox_outlined,
-        label: 'İçe aktar',
+        label: l10n.sidebarImport,
         selected: false,
         onTap: () => _openDialog(showImportDialog),
       ),
       _NavRow(
         icon: Icons.shield_outlined,
-        label: 'Kilit ve güvenlik',
+        label: l10n.sidebarSecurity,
         selected: false,
         onTap: () => _openDialog(showSecurityDialog),
       ),
@@ -194,7 +199,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
                     ? Icons.cloud_done_outlined
                     : Icons.cloud_outlined,
             iconColor: hasError ? Theme.of(context).colorScheme.error : null,
-            label: hasError ? 'Senkronizasyon: sorun var' : 'Senkronizasyon',
+            label: hasError ? l10n.sidebarSyncProblem : l10n.sidebarSync,
             selected: false,
             onTap: () => _openDialog(showSyncDialog),
           );
@@ -210,8 +215,8 @@ class _SidebarState extends ConsumerState<Sidebar> {
                 ? Theme.of(context).colorScheme.error
                 : null,
             label: backup.needsAttention
-                ? 'Yedekleme: ayar gerekli'
-                : 'Yedekleme',
+                ? l10n.sidebarBackupNeedsSetup
+                : l10n.sidebarBackup,
             selected: false,
             onTap: () => _openDialog((ctx) => showBackupDialog(ctx, ref)),
           );
@@ -225,7 +230,9 @@ class _SidebarState extends ConsumerState<Sidebar> {
             icon: update != null ? Icons.system_update_alt : Icons.info_outline,
             iconColor:
                 update != null ? Theme.of(context).colorScheme.primary : null,
-            label: update != null ? 'Yeni sürüm: ${update.version}' : 'Hakkında',
+            label: update != null
+                ? l10n.sidebarNewVersion(update.version)
+                : l10n.sidebarAbout,
             selected: false,
             onTap: () => _openDialog(showAboutUpdateDialog),
           );
@@ -273,6 +280,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
   // --------------------------------------------------------------- Klasör
 
   Widget _folderRow(FolderRow r, NoteView view, Set<String> expandedIds) {
+    final l10n = context.l10n;
     final f = r.folder;
     final expanded = expandedIds.contains(f.id);
     final swatch = noteColorFor(f.color)?.swatch;
@@ -305,21 +313,27 @@ class _SidebarState extends ConsumerState<Sidebar> {
         selected: view == NoteView.folder(f.id),
         onTap: () => _select(NoteView.folder(f.id)),
         menu: _menu([
-          ('Alt klasör ekle', () => _newFolder(f.id)),
-          ('Yeniden adlandır', () => _renameFolder(f)),
-          ('Renk', () => _folderColor(f)),
-          ('Köke taşı', f.parentId == null ? null : () => _moveFolderToRoot(f)),
-          ('Sil', () => _deleteFolder(f)),
+          (l10n.sidebarFolderAddSubfolder, () => _newFolder(f.id)),
+          (l10n.sidebarMenuRename, () => _renameFolder(f)),
+          (l10n.sidebarMenuColor, () => _folderColor(f)),
+          (
+            l10n.sidebarFolderMoveToRoot,
+            f.parentId == null ? null : () => _moveFolderToRoot(f)
+          ),
+          (l10n.sidebarMenuDelete, () => _deleteFolder(f)),
         ]),
       ),
     );
   }
 
   Future<void> _newFolder(String? parentId) async {
+    final l10n = context.l10n;
     final name = await showTextInputDialog(context,
-        title: parentId == null ? 'Yeni klasör' : 'Yeni alt klasör',
-        label: 'Klasör adı',
-        confirmLabel: 'Oluştur');
+        title: parentId == null
+            ? l10n.sidebarNewFolderTitle
+            : l10n.sidebarNewSubfolderTitle,
+        label: l10n.sidebarFolderNameLabel,
+        confirmLabel: l10n.commonCreate);
     if (name == null) return;
     final id = await ref
         .read(repositoryProvider)
@@ -335,17 +349,18 @@ class _SidebarState extends ConsumerState<Sidebar> {
   }
 
   Future<void> _renameFolder(Folder f) async {
+    final l10n = context.l10n;
     final name = await showTextInputDialog(context,
-        title: 'Klasörü yeniden adlandır',
+        title: l10n.sidebarRenameFolderTitle,
         initial: f.name,
-        confirmLabel: 'Kaydet');
+        confirmLabel: l10n.commonSave);
     if (name == null) return;
     await ref.read(repositoryProvider).updateFolder(f.id, name: Value(name));
   }
 
   Future<void> _folderColor(Folder f) async {
     final c = await showColorPicker(context,
-        title: 'Klasör rengi', current: f.color);
+        title: context.l10n.sidebarFolderColorTitle, current: f.color);
     if (c == null) return;
     await ref.read(repositoryProvider).updateFolder(f.id, color: Value(c.key));
   }
@@ -354,11 +369,11 @@ class _SidebarState extends ConsumerState<Sidebar> {
       ref.read(repositoryProvider).moveFolder(f.id, null);
 
   Future<void> _deleteFolder(Folder f) async {
+    final l10n = context.l10n;
     final ok = await showConfirmDialog(context,
-        title: 'Klasör silinsin mi?',
-        message: '“${f.name}”, alt klasörleri ve içindeki notlar çöp '
-            'kutusuna taşınacak. Çöp kutusundan geri yükleyebilirsin.',
-        confirmLabel: 'Çöpe taşı');
+        title: l10n.sidebarFolderDeleteTitle,
+        message: l10n.sidebarFolderDeleteMessage(f.name),
+        confirmLabel: l10n.sidebarMoveToTrashButton);
     if (!ok) return;
     await ref.read(repositoryProvider).trashFolder(f.id);
     final view = ref.read(homeProvider).view;
@@ -368,6 +383,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
   // --------------------------------------------------------------- Etiket
 
   Widget _tagRow(Tag t, NoteView view) {
+    final l10n = context.l10n;
     final swatch = noteColorFor(t.color)?.swatch;
     return _NavRow(
       icon: Icons.label_outline,
@@ -376,40 +392,46 @@ class _SidebarState extends ConsumerState<Sidebar> {
       selected: view == NoteView.tag(t.id),
       onTap: () => _select(NoteView.tag(t.id)),
       menu: _menu([
-        ('Yeniden adlandır', () => _renameTag(t)),
-        ('Renk', () => _tagColor(t)),
-        ('Sil', () => _deleteTag(t)),
+        (l10n.sidebarMenuRename, () => _renameTag(t)),
+        (l10n.sidebarMenuColor, () => _tagColor(t)),
+        (l10n.sidebarMenuDelete, () => _deleteTag(t)),
       ]),
     );
   }
 
   Future<void> _newTag() async {
+    final l10n = context.l10n;
     final name = await showTextInputDialog(context,
-        title: 'Yeni etiket', label: 'Etiket adı', confirmLabel: 'Oluştur');
+        title: l10n.sidebarNewTagTitle,
+        label: l10n.sidebarTagNameLabel,
+        confirmLabel: l10n.commonCreate);
     if (name == null) return;
     await ref.read(repositoryProvider).createTag(name: name);
   }
 
   Future<void> _renameTag(Tag t) async {
+    final l10n = context.l10n;
     final name = await showTextInputDialog(context,
-        title: 'Etiketi yeniden adlandır', initial: t.name, confirmLabel: 'Kaydet');
+        title: l10n.sidebarRenameTagTitle,
+        initial: t.name,
+        confirmLabel: l10n.commonSave);
     if (name == null) return;
     await ref.read(repositoryProvider).updateTag(t.id, name: Value(name));
   }
 
   Future<void> _tagColor(Tag t) async {
-    final c =
-        await showColorPicker(context, title: 'Etiket rengi', current: t.color);
+    final c = await showColorPicker(context,
+        title: context.l10n.sidebarTagColorTitle, current: t.color);
     if (c == null) return;
     await ref.read(repositoryProvider).updateTag(t.id, color: Value(c.key));
   }
 
   Future<void> _deleteTag(Tag t) async {
+    final l10n = context.l10n;
     final ok = await showConfirmDialog(context,
-        title: 'Etiket silinsin mi?',
-        message: '“${t.name}” etiketi tüm notlardan kaldırılacak. '
-            'Notların kendisi silinmez.',
-        confirmLabel: 'Etiketi sil');
+        title: l10n.sidebarTagDeleteTitle,
+        message: l10n.sidebarTagDeleteMessage(t.name),
+        confirmLabel: l10n.sidebarTagDeleteButton);
     if (!ok) return;
     await ref.read(repositoryProvider).trashTag(t.id);
     if (ref.read(homeProvider).view == NoteView.tag(t.id)) _select(NoteView.all);
@@ -417,7 +439,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
 
   Widget _menu(List<(String, VoidCallback?)> entries) {
     return PopupMenuButton<int>(
-      tooltip: 'Diğer işlemler',
+      tooltip: context.l10n.sidebarMoreActionsTooltip,
       iconSize: 18,
       padding: EdgeInsets.zero,
       icon: const Icon(Icons.more_horiz),
@@ -431,20 +453,33 @@ class _SidebarState extends ConsumerState<Sidebar> {
   }
 }
 
-/// Açık / koyu / sistem teması seçimi.
+/// Görünüm menüsü: tema (açık / koyu / sistem) ve arayüz dili.
 class _ThemeMenu extends ConsumerWidget {
   const _ThemeMenu();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final mode = ref.watch(themeModeProvider);
-    const labels = {
-      ThemeMode.system: 'Sistem ayarını izle',
-      ThemeMode.light: 'Açık',
-      ThemeMode.dark: 'Koyu',
+    final language = ref.watch(localeSettingProvider).code;
+    final themes = {
+      ThemeMode.system: l10n.themeSystem,
+      ThemeMode.light: l10n.themeLight,
+      ThemeMode.dark: l10n.themeDark,
     };
-    return PopupMenuButton<ThemeMode>(
-      tooltip: 'Görünüm',
+    final headerStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontWeight: FontWeight.w600);
+
+    PopupMenuEntry<Object> header(String text) => PopupMenuItem<Object>(
+          enabled: false,
+          height: 32,
+          child: Text(text, style: headerStyle),
+        );
+
+    // Değer ThemeMode ise tema, String ise dil kodudur.
+    return PopupMenuButton<Object>(
+      tooltip: l10n.sidebarAppearanceTooltip,
       icon: Icon(
         switch (mode) {
           ThemeMode.light => Icons.light_mode_outlined,
@@ -453,13 +488,25 @@ class _ThemeMenu extends ConsumerWidget {
         },
         size: 20,
       ),
-      onSelected: (m) => ref.read(themeModeProvider.notifier).set(m),
+      onSelected: (v) {
+        if (v is ThemeMode) ref.read(themeModeProvider.notifier).set(v);
+        if (v is String) ref.read(localeSettingProvider.notifier).set(v);
+      },
       itemBuilder: (_) => [
-        for (final e in labels.entries)
-          CheckedPopupMenuItem(
+        header(l10n.sidebarThemeSection),
+        for (final e in themes.entries)
+          CheckedPopupMenuItem<Object>(
             value: e.key,
             checked: mode == e.key,
             child: Text(e.value),
+          ),
+        const PopupMenuDivider(),
+        header(l10n.sidebarLanguageSection),
+        for (final o in languageOptions(l10n))
+          CheckedPopupMenuItem<Object>(
+            value: o.code,
+            checked: language == o.code,
+            child: Text(o.label),
           ),
       ],
     );
@@ -562,7 +609,9 @@ class _SectionHeader extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Tooltip(
-            message: collapsed ? 'Bölümü aç' : 'Bölümü daralt',
+            message: collapsed
+                ? context.l10n.sidebarSectionExpandTooltip
+                : context.l10n.sidebarSectionCollapseTooltip,
             waitDuration: const Duration(milliseconds: 600),
             child: InkWell(
               borderRadius: BorderRadius.circular(8),

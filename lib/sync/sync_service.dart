@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
 
+import '../app/l10n.dart';
 import '../app/session.dart';
 import '../app/vault.dart';
 import '../data/repository/notes_repository.dart';
@@ -25,14 +26,17 @@ class SyncService extends ChangeNotifier {
   final NotesRepository _repo;
   final GoogleAccount _account;
   final Vault _vault;
+  final AppLocalizations Function() _l10n;
 
   SyncService({
     required NotesRepository repo,
     required GoogleAccount account,
     required Vault vault,
+    AppLocalizations Function()? l10n,
   })  : _repo = repo,
         _account = account,
-        _vault = vault;
+        _vault = vault,
+        _l10n = l10n ?? (() => lookupAppLocalizations(fallbackLocale));
 
   bool enabled = true;
   bool running = false;
@@ -98,10 +102,17 @@ class SyncService extends ChangeNotifier {
       lastError = null;
       return true;
     } on SyncException catch (e) {
-      lastError = e.message;
+      final l = _l10n();
+      lastError = switch (e.problem) {
+        SyncProblem.vaultMismatch => l.syncVaultMismatch,
+        SyncProblem.badSegment => l.syncBadSegment(e.detail ?? ''),
+        SyncProblem.misplacedSegment => l.syncMisplacedSegment(e.detail ?? ''),
+        null => e.message,
+      };
       return false;
     } catch (e) {
-      lastError = 'Eşitleme yapılamadı: ${describeGoogleError(e)}';
+      final l = _l10n();
+      lastError = l.syncFailed(describeGoogleError(e, l));
       return false;
     } finally {
       running = false;
@@ -133,6 +144,7 @@ final syncServiceProvider = Provider.autoDispose<SyncService>((ref) {
     repo: ref.watch(repositoryProvider),
     account: ref.watch(googleAccountProvider),
     vault: ref.read(vaultProvider),
+    l10n: () => ref.read(appL10nProvider),
   );
   service.start();
   ref.onDispose(service.dispose);

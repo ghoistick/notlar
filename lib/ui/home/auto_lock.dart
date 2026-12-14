@@ -5,8 +5,9 @@ import '../../app/app_settings.dart';
 import '../../app/session.dart';
 import 'note_actions.dart';
 
-/// Uygulama arka plana geçince açık notları hemen kaydeder; ayarlanan süre
-/// dolduktan sonra ön plana dönülürse kasayı kilitler.
+/// Uygulama arka plana geçince açık notları hemen kaydeder; PIN modunda,
+/// ayarlanan süre dolduktan sonra ön plana dönülürse kasayı kilitler.
+/// Kilitsiz modda yalnızca kaydeder.
 ///
 /// Telefonda başka bir uygulamaya geçmek, bilgisayarda pencereyi simge
 /// durumuna küçültmek "arka plan" sayılır. Pencereler arasında geçmek
@@ -53,6 +54,7 @@ class _AutoLockScopeState extends ConsumerState<AutoLockScope> {
     _hiddenAt = null;
     if (since == null) return;
 
+    if (!ref.read(lockEnabledProvider)) return;
     final minutes = ref.read(autoLockProvider);
     if (minutes < 0) return;
     if (DateTime.now().difference(since) < Duration(minutes: minutes)) return;

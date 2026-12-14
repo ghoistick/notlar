@@ -10,9 +10,16 @@ import '../data/db/database.dart';
 import '../data/repository/notes_repository.dart';
 import 'sync_store.dart';
 
+/// Arayüzün seçili dilde mesaj gösterebilmesi için hatanın türü.
+enum SyncProblem { vaultMismatch, badSegment, misplacedSegment }
+
 class SyncException implements Exception {
+  /// Türkçe teknik açıklama (kayıt ve testler için). Kullanıcıya gösterilen
+  /// metin [problem] ve [detail]'dan seçili dilde üretilir (sync_service.dart).
   final String message;
-  const SyncException(this.message);
+  final SyncProblem? problem;
+  final String? detail;
+  const SyncException(this.message, {this.problem, this.detail});
 
   @override
   String toString() => message;
@@ -23,7 +30,8 @@ class VaultMismatchException extends SyncException {
   const VaultMismatchException()
       : super('Drive\'daki senkronizasyon başka bir kasaya ait. Bu cihaz, '
             'senkronizasyona katılmadan ayrıca kurulmuş. Hiçbir veri '
-            'gönderilmedi.');
+            'gönderilmedi.',
+            problem: SyncProblem.vaultMismatch);
 }
 
 class SyncReport {
@@ -192,11 +200,16 @@ class SyncEngine {
     } on DecryptionFailedException {
       throw SyncException(
           'Senkronizasyon paketi açılamadı ($device/$seq): bozuk ya da başka '
-          'bir kasaya ait.');
+          'bir kasaya ait.',
+          problem: SyncProblem.badSegment,
+          detail: '$device/$seq');
     }
     final m = jsonDecode(utf8.decode(gzip.decode(packed))) as Map<String, dynamic>;
     if (m['device'] != device || m['seq'] != seq) {
-      throw SyncException('Senkronizasyon paketi beklenen yerde değil ($device/$seq).');
+      throw SyncException(
+          'Senkronizasyon paketi beklenen yerde değil ($device/$seq).',
+          problem: SyncProblem.misplacedSegment,
+          detail: '$device/$seq');
     }
     return [
       for (final o in m['ops'] as List) RemoteOp.fromJson(o as Map<String, dynamic>),

@@ -53,21 +53,50 @@ class WrongPinException implements Exception {
   const WrongPinException(this.attemptsLeft);
 }
 
+/// Hızlı ya da kilitsiz açma kullanılamıyor; ana parola gerekir.
+/// Kullanıcıya gösterilecek metin [reason]'a göre arayüzde seçilir.
+enum QuickUnlockFailure {
+  /// PIN kurulu değil.
+  pinNotSetUp,
+
+  /// Parmak iziyle açma kurulu değil.
+  biometricNotSetUp,
+
+  /// Önce PIN belirlenmeli (parmak izi PIN'e bağlıdır).
+  pinRequired,
+
+  /// Cihazdaki sarmalanmış anahtar bozuk.
+  corrupted,
+
+  /// Güvenli depodaki cihaz sırrı yok (ör. uygulama verisi silindi).
+  secretMissing,
+
+  /// Cihaz anahtarı (kilitsiz açılış) kayıtlı değil.
+  deviceNotSetUp,
+}
+
 class QuickUnlockUnavailable implements Exception {
-  final String message;
-  const QuickUnlockUnavailable(this.message);
+  final QuickUnlockFailure reason;
+  const QuickUnlockUnavailable(this.reason);
 
   @override
-  String toString() => message;
+  String toString() => 'QuickUnlockUnavailable(${reason.name})';
 }
 
 class QuickUnlockState {
+  /// PIN kurulu (PIN kilidi açık).
+  final bool hasPin;
   final bool biometric;
+
+  /// Veri anahtarı cihaza bağlı kayıtlı: uygulama parola sormadan açılır.
+  final bool hasDevice;
   final int attempts;
   final DateTime passwordAt;
 
   const QuickUnlockState({
+    required this.hasPin,
     required this.biometric,
+    required this.hasDevice,
     required this.attempts,
     required this.passwordAt,
   });
@@ -79,20 +108,23 @@ class QuickUnlockState {
       now.difference(passwordAt) >= QuickUnlock.passwordEvery;
 }
 
-/// PIN ve parmak iziyle hızlı kilit açma.
+/// Parola sormadan açılış: kilitsiz mod ya da PIN / parmak izi kilidi.
 ///
-/// Veri anahtarı iki yolla sarmalanıp `quick_unlock.json` dosyasında tutulur:
+/// Veri anahtarı şu yollarla sarmalanıp `quick_unlock.json` dosyasında tutulur:
+///  - Cihaz yolu (kilitsiz mod): anahtar yalnızca cihaz sırrından türetilir;
+///    uygulama açılışta hiçbir şey sormaz. PIN kuruluyken bu yol yoktur.
 ///  - PIN yolu: anahtar, PIN'den (Argon2id) ve cihaz sırrından **birlikte**
 ///    türetilir. Dosyayı başka bir yere kopyalayan biri cihaz sırrı olmadan
 ///    hiçbir şey yapamaz; cihazda ise deneme sayısı sınırlıdır.
 ///  - Parmak izi yolu: anahtar yalnızca cihaz sırrından türetilir; işletim
 ///    sisteminin parmak izi doğrulaması geçtikten sonra kullanılır.
 ///
+/// Her iki modda da ana parola [passwordEvery] aralıkla bir kez sorulur.
 /// Cihaz sırrı, işletim sisteminin güvenli deposunda (Android Keystore,
 /// Windows DPAPI) saklanır ve cihazdan dışarı çıkarılamaz.
 class QuickUnlock {
   static const maxAttempts = 5;
-  static const passwordEvery = Duration(days: 14);
+  static const passwordEvery = Duration(days: 30);
   static const minPinLength = 4;
   static const maxPinLength = 8;
 
@@ -101,6 +133,7 @@ class QuickUnlock {
 
   static final _pinAad = utf8.encode('musvedde/quick/pin/v1');
   static final _bioAad = utf8.encode('musvedde/quick/bio/v1');
+  static final _deviceAad = utf8.encode('musvedde/quick/device/v1');
 
   final SecretStore _store;
   final Directory? _baseDir;
@@ -124,13 +157,16 @@ class QuickUnlock {
     final m = await _read();
     if (m == null) return null;
     return QuickUnlockState(
+      hasPin: m['pin'] != null,
       biometric: m['bio'] != null,
+      hasDevice: m['device'] != null,
       attempts: m['attempts'] as int? ?? 0,
       passwordAt: DateTime.parse(m['passwordAt'] as String),
     );
   }
 
-  /// Hızlı kilit açmayı (yeniden) kurar. Önceki kurulum silinir.
+  /// PIN kilidini (yeniden) kurar. Önceki kurulum, kilitsiz açılış dahil,
+  /// silinir; son ana parola zamanı korunur.
   Future<void> enable({
     required Uint8List dataKey,
     required String pin,
@@ -139,6 +175,7 @@ class QuickUnlock {
     if (!isValidPin(pin)) {
       throw ArgumentError('PIN $minPinLength-$maxPinLength rakam olmalı.');
     }
+    final passwordAt = (await _read())?['passwordAt'] as String?;
     await disable();
 
     final secret = _random(32);
@@ -161,14 +198,60 @@ class QuickUnlock {
       },
       'bio': biometric ? await _bioEntry(secret, dataKey) : null,
       'attempts': 0,
-      'passwordAt': _now().toIso8601String(),
+      'passwordAt': passwordAt ?? _now().toIso8601String(),
     });
+  }
+
+  /// Kilitsiz açılışı kurar: veri anahtarı yalnızca cihaz sırrıyla
+  /// sarmalanır. PIN ve parmak izi kaldırılır; son ana parola zamanı korunur
+  /// (ilk kurulumda şimdi sayılır).
+  Future<void> enableDevice(Uint8List dataKey) async {
+    final passwordAt = (await _read())?['passwordAt'] as String?;
+    await disable();
+
+    final secret = _random(32);
+    final secretId = _random(8).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    await _store.write(_secretKeyName(secretId), base64Encode(secret));
+    final blob = await BlobCipher()
+        .encrypt(await _deviceWrapKey(secret), dataKey, aad: _deviceAad);
+
+    await _write({
+      'v': 1,
+      'secretId': secretId,
+      'pin': null,
+      'bio': null,
+      'device': {'blob': base64Encode(blob)},
+      'attempts': 0,
+      'passwordAt': passwordAt ?? _now().toIso8601String(),
+    });
+  }
+
+  /// Kilitsiz açılış: kayıtlı cihaz anahtarıyla veri anahtarını açar.
+  Future<Uint8List> unlockWithDevice() async {
+    final m = await _read();
+    final device = m?['device'] as Map<String, dynamic>?;
+    if (m == null || device == null) {
+      throw const QuickUnlockUnavailable(QuickUnlockFailure.deviceNotSetUp);
+    }
+    final secret = await _secret(m);
+    try {
+      return await BlobCipher().decrypt(
+        await _deviceWrapKey(secret),
+        base64Decode(device['blob'] as String),
+        aad: _deviceAad,
+      );
+    } on DecryptionFailedException {
+      await disable();
+      throw const QuickUnlockUnavailable(QuickUnlockFailure.corrupted);
+    }
   }
 
   /// Parmak iziyle açmayı açar ya da kapatır (PIN ayarı korunur).
   Future<void> setBiometric(bool enabled, Uint8List dataKey) async {
     final m = await _read();
-    if (m == null) throw const QuickUnlockUnavailable('Önce bir PIN belirle.');
+    if (m == null || m['pin'] == null) {
+      throw const QuickUnlockUnavailable(QuickUnlockFailure.pinRequired);
+    }
     m['bio'] = enabled ? await _bioEntry(await _secret(m), dataKey) : null;
     await _write(m);
   }
@@ -177,7 +260,7 @@ class QuickUnlock {
     final m = await _read();
     final pinMap = m?['pin'] as Map<String, dynamic>?;
     if (m == null || pinMap == null) {
-      throw const QuickUnlockUnavailable('Hızlı kilit açma kurulu değil.');
+      throw const QuickUnlockUnavailable(QuickUnlockFailure.pinNotSetUp);
     }
     final secret = await _secret(m);
     final settings = KdfSettings(
@@ -215,7 +298,7 @@ class QuickUnlock {
     final m = await _read();
     final bio = m?['bio'] as Map<String, dynamic>?;
     if (m == null || bio == null) {
-      throw const QuickUnlockUnavailable('Parmak iziyle açma kurulu değil.');
+      throw const QuickUnlockUnavailable(QuickUnlockFailure.biometricNotSetUp);
     }
     final secret = await _secret(m);
     try {
@@ -226,12 +309,11 @@ class QuickUnlock {
       );
     } on DecryptionFailedException {
       await disable();
-      throw const QuickUnlockUnavailable(
-          'Hızlı kilit açma bilgileri bozulmuş; ana parolanla aç.');
+      throw const QuickUnlockUnavailable(QuickUnlockFailure.corrupted);
     }
   }
 
-  /// Ana parolayla açıldığında: 14 günlük süre ve deneme sayacı sıfırlanır.
+  /// Ana parolayla açıldığında: aylık süre ve deneme sayacı sıfırlanır.
   Future<void> notePasswordUsed() async {
     final m = await _read();
     if (m == null) return;
@@ -258,8 +340,7 @@ class QuickUnlock {
     if (s == null) {
       // Ör. uygulama verisi silinip yeniden kuruldu: güvenli depo boşaldı.
       await disable();
-      throw const QuickUnlockUnavailable(
-          'Bu cihazdaki hızlı kilit açma anahtarı bulunamadı; ana parolanla aç.');
+      throw const QuickUnlockUnavailable(QuickUnlockFailure.secretMissing);
     }
     return base64Decode(s);
   }
@@ -293,6 +374,13 @@ class QuickUnlock {
         secretKey: SecretKey(secret),
         nonce: const <int>[],
         info: utf8.encode('musvedde/quick/bio-wrap/v1'),
+      );
+
+  static Future<SecretKey> _deviceWrapKey(List<int> secret) =>
+      Hkdf(hmac: Hmac.sha256(), outputLength: 32).deriveKey(
+        secretKey: SecretKey(secret),
+        nonce: const <int>[],
+        info: utf8.encode('musvedde/quick/device-wrap/v1'),
       );
 
   static Uint8List _random(int n) {

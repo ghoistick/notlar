@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/text/checklist.dart';
+import '../../app/l10n.dart';
 
 /// Liste notlarının (type = checklist) düzenleme görünümü.
 ///
@@ -242,20 +243,20 @@ class _ChecklistViewState extends State<ChecklistView> {
 
   Future<void> _deleteChecked() async {
     final n = _checked.length;
+    final l10n = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('İşaretlenenleri sil'),
-        content: Text('$n işaretli madde silinecek. Gerekirse sürüm '
-            'geçmişinden geri alabilirsin.'),
+        title: Text(l10n.checklistDeleteCheckedTitle),
+        content: Text(l10n.checklistDeleteCheckedMessage(n)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('İptal'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Sil'),
+            child: Text(l10n.commonDelete),
           ),
         ],
       ),
@@ -277,6 +278,7 @@ class _ChecklistViewState extends State<ChecklistView> {
     final checked = _checked;
     final scheme = Theme.of(context).colorScheme;
     final muted = scheme.onSurfaceVariant;
+    final l10n = context.l10n;
 
     return CustomScrollView(slivers: [
       SliverReorderableList(
@@ -302,7 +304,7 @@ class _ChecklistViewState extends State<ChecklistView> {
               child: Row(children: [
                 Icon(Icons.add, size: 20, color: muted),
                 const SizedBox(width: 14),
-                Text('Liste öğesi', style: TextStyle(color: muted)),
+                Text(l10n.checklistItemHint, style: TextStyle(color: muted)),
               ]),
             ),
           ),
@@ -329,7 +331,7 @@ class _ChecklistViewState extends State<ChecklistView> {
                             size: 20,
                             color: muted),
                         const SizedBox(width: 6),
-                        Text('İşaretlenenler (${checked.length})',
+                        Text(l10n.checklistCheckedSection(checked.length),
                             style: TextStyle(color: muted)),
                       ]),
                     ),
@@ -337,20 +339,20 @@ class _ChecklistViewState extends State<ChecklistView> {
                 ),
                 if (!widget.readOnly)
                   PopupMenuButton<String>(
-                    tooltip: 'Liste işlemleri',
+                    tooltip: l10n.checklistActionsTooltip,
                     icon: Icon(Icons.more_horiz, color: muted),
                     onSelected: (v) => switch (v) {
                       'uncheck' => _uncheckAll(),
                       'delete' => _deleteChecked(),
                       _ => null,
                     },
-                    itemBuilder: (_) => const [
+                    itemBuilder: (_) => [
                       PopupMenuItem(
                           value: 'uncheck',
-                          child: Text('Tüm işaretleri kaldır')),
+                          child: Text(l10n.checklistUncheckAll)),
                       PopupMenuItem(
                           value: 'delete',
-                          child: Text('İşaretlenenleri sil')),
+                          child: Text(l10n.checklistDeleteCheckedTitle)),
                     ],
                   ),
               ]),
@@ -431,8 +433,8 @@ class _ItemRow extends StatelessWidget {
                 _NewlineSplitter((v) => state._split(row, v)),
               ],
               style: style,
-              decoration:
-                  const InputDecoration.collapsed(hintText: 'Liste öğesi'),
+              decoration: InputDecoration.collapsed(
+                  hintText: context.l10n.checklistItemHint),
             ),
           ),
         ),
@@ -444,7 +446,7 @@ class _ItemRow extends StatelessWidget {
               ? TextFieldTapRegion(
                   child: ExcludeFocus(
                     child: IconButton(
-                      tooltip: 'Öğeyi sil',
+                      tooltip: context.l10n.checklistDeleteItemTooltip,
                       icon: Icon(Icons.close, size: 18, color: muted),
                       onPressed: () => state._remove(row),
                     ),
